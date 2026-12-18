@@ -1,0 +1,20 @@
+name: Feature request
+description: Suggest a new capability or a change in behavior
+labels: ["enhancement"]
+body:
+  - type: textarea
+    attributes:
+      label: Problem to solve
+      description: What are you trying to do, and what gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Proposal
+      description: How you would like Agent Studio to handle it.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Alternatives
+      description: Other approaches or workarounds you have considered.

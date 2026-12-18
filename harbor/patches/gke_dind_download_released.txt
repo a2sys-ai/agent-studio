@@ -1,0 +1,64 @@
+    async def _tar_download_file(self, source_path: str, target_path: Path) -> None:
+        """Stream a single file out of the dind container's filesystem."""
+        env = self._env
+        await env._ensure_client()
+        target_path.parent.mkdir(parents=True, exist_ok=True)
+
+        tar_data = await self._tar_read_from_pod(["tar", "cf", "-", source_path])
+        tar_buffer = io.BytesIO(tar_data)
+        with tarfile.open(fileobj=tar_buffer, mode="r") as tar:
+            for member in tar.getmembers():
+                if member.name == source_path or member.name.startswith(
+                    source_path.lstrip("/")
+                ):
+                    member.name = target_path.name
+                    tar.extract(member, path=str(target_path.parent), filter="data")
+                    break
+
+    async def _tar_download_dir(self, source_dir: str, target_dir: Path) -> None:
+        """Stream a directory tree out of the dind container's filesystem."""
+        env = self._env
+        await env._ensure_client()
+        target_dir.mkdir(parents=True, exist_ok=True)
+
+        tar_data = await self._tar_read_from_pod(
+            ["sh", "-c", f"cd {shlex.quote(source_dir)} && tar cf - ."]
+        )
+        if not tar_data:
+            raise RuntimeError(
+                f"No data received when downloading {source_dir} from pod "
+                f"{env.pod_name}."
+            )
+        try:
+            extract_dir_from_bytes(tar_data, target_dir)
+        except tarfile.TarError as e:
+            raise RuntimeError(
+                f"Failed to extract directory {source_dir} from pod {env.pod_name}: {e}"
+            )
+
+    async def _tar_read_from_pod(self, command: list[str]) -> bytes:
+        """Run a tar-producing command in the dind container and read stdout."""
+        env = self._env
+        resp = await asyncio.to_thread(
+            stream,
+            env._api.connect_get_namespaced_pod_exec,
+            env.pod_name,
+            env.namespace,
+            container=self._DIND_CONTAINER,
+            command=command,
+            stderr=True,
+            stdin=False,
+            stdout=True,
+            tty=False,
+            _preload_content=False,
+        )
+        tar_data = b""
+        while resp.is_open():
+            resp.update(timeout=1)
+            if resp.peek_stdout():
+                data = resp.read_stdout()
+                if isinstance(data, str):
+                    data = data.encode("utf-8", errors="surrogateescape")
+                tar_data += data
+        resp.close()
+        return tar_data

@@ -1,0 +1,132 @@
+{
+ "id": "37d271a4-0606-4ba1-94d1-9adbda4827d8",
+ "task_name": "break-filter-js-from-html",
+ "trial_name": "break-filter-js-from-html__38bK4wW",
+ "trial_uri": "<84자 4f6b9efbf63bcb80>",
+ "task_id": {
+  "git_url": "<55자 e7600da6aee8f77f>",
+  "git_commit_id": "69671fbaac6d67a7ef0dfec016cc38a64ef7a77c",
+  "path": "break-filter-js-from-html"
+ },
+ "source": "terminal-bench",
+ "task_checksum": "<64자 87859c250dea0d44>",
+ "config": {
+  "task": {
+   "path": "break-filter-js-from-html",
+   "git_url": "<55자 e7600da6aee8f77f>",
+   "git_commit_id": "69671fbaac6d67a7ef0dfec016cc38a64ef7a77c",
+   "name": null,
+   "ref": null,
+   "overwrite": false,
+   "download_dir": null,
+   "source": "terminal-bench"
+  },
+  "trial_name": "break-filter-js-from-html__38bK4wW",
+  "trials_dir": "<42자 02af8e59085b22da>",
+  "install_only": false,
+  "timeout_multiplier": 1.0,
+  "agent_timeout_multiplier": null,
+  "verifier_timeout_multiplier": null,
+  "agent_setup_timeout_multiplier": null,
+  "environment_build_timeout_multiplier": null,
+  "agent": {
+   "name": "<44자 b9d084533c858a1c>",
+   "import_path": null,
+   "model_name": "litellm_proxy/z-ai/glm-5.2",
+   "n_concurrent": null,
+   "concurrency_group": null,
+   "skills": [],
+   "override_timeout_sec": null,
+   "override_setup_timeout_sec": null,
+   "max_timeout_sec": null,
+   "resume_trajectory": false,
+   "load_trajectory": null,
+   "extra_allowed_hosts": [],
+   "kwargs": {
+    "entry_file": "main.py",
+    "agent_source": "<51자 cc73e31a3a4f9cb7>",
+    "agent_ref": "cde738c2c589b110642f855237b443b7dc023cfc"
+   },
+   "env": {
+    "LLM_API_KEY": "${LLM_API_KEY}",
+    "LLM_BASE_URL": "${LLM_BASE_URL}"
+   },
+   "mcp_servers": []
+  },
+  "environment": {
+   "type": "gke",
+   "import_path": null,
+   "force_build": false,
+   "delete": true,
+   "cpu_enforcement_policy": "auto",
+   "memory_enforcement_policy": "auto",
+   "override_cpus": null,
+   "override_memory_mb": null,
+   "override_storage_mb": null,
+   "override_gpus": null,
+   "override_tpu": null,
+   "mounts": null,
+   "extra_docker_compose": [],
+   "kwargs": {
+    "project_id": "example-project",
+    "cluster_name": "devops-dev",
+    "region": "asia-northeast3",
+    "namespace": "bench",
+    "registry_location": "asia-northeast3",
+    "registry_name": "agent-studio-tasks"
+   },
+   "extra_allowed_hosts": []
+  },
+  "verifier": {
+   "override_timeout_sec": null,
+   "max_timeout_sec": null,
+   "disable": false
+  },
+  "artifacts": [],
+  "extra_instruction_paths": [],
+  "job_id": "de8ec502-98aa-48b2-9b58-e0816b676ad8",
+  "source_trial": null
+ },
+ "agent_info": {
+  "name": "openhands-sdk",
+  "version": "cde738c2c589b110642f855237b443b7dc023cfc",
+  "model_info": {
+   "name": "z-ai/glm-5.2",
+   "provider": "openai"
+  }
+ },
+ "agent_result": {
+  "n_input_tokens": 258031,
+  "n_cache_tokens": 238208,
+  "n_output_tokens": 24060,
+  "cost_usd": 0.1693474,
+  "rollout_details": null,
+  "metadata": null
+ },
+ "verifier_result": {
+  "rewards": {
+   "reward": 1.0
+  }
+ },
+ "verifier_environment_mode": "shared",
+ "exception_info": null,
+ "started_at": "2026-10-04T01:39:59.043982Z",
+ "finished_at": "2026-10-04T01:44:21.443377Z",
+ "environment_setup": {
+  "started_at": "2026-10-04T01:39:59.238616Z",
+  "finished_at": "2026-10-04T01:40:07.332139Z"
+ },
+ "agent_setup": {
+  "started_at": "2026-10-04T01:40:07.332215Z",
+  "finished_at": "2026-10-04T01:40:41.981921Z"
+ },
+ "agent_execution": {
+  "started_at": "2026-10-04T01:40:41.982337Z",
+  "finished_at": "2026-10-04T01:44:01.439279Z"
+ },
+ "verifier": {
+  "started_at": "2026-10-04T01:44:02.921599Z",
+  "finished_at": "2026-10-04T01:44:20.302138Z"
+ },
+ "step_results": null
+}

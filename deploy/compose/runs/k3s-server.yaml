@@ -1,0 +1,13 @@
+# Extended by the server in compose.yaml when STUDIO_RUNS=k3s. Not a Compose file of its own.
+
+services:
+  server:
+    env_file: ./k3s.env
+    depends_on:
+      runs-init:
+        condition: service_completed_successfully
+    volumes:
+      # The same volume at the same path as in k3s, so the file:// addresses in k3s.env find
+      # what the runner wrote. The server only reads it.
+      - runs:/var/lib/agent-studio/runs:ro
+      - kubeconfig:/kubeconfig:ro

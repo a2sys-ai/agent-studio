@@ -1,0 +1,693 @@
+[
+ {
+  "info": {
+   "model_stats": {
+    "instance_cost": 0.0,
+    "api_calls": 7
+   },
+   "config": {
+    "agent": {
+     "system_template": "<63자 6fb54145bbb1724c>",
+     "instance_template": "<3007자 546a89156d7823eb>",
+     "step_limit": 0,
+     "cost_limit": 0.0,
+     "wall_time_limit_seconds": 0,
+     "max_consecutive_format_errors": 3,
+     "output_path": "<42자 aad7529671edc823>",
+     "mode": "<4자 311fe3feed16b9cd>",
+     "whitelist_actions": [],
+     "confirm_exit": false
+    },
+    "agent_type": "minisweagent.agents.interactive.InteractiveAgent",
+    "model": {
+     "model_name": "<26자 0d1a7e5763a54b4a>",
+     "model_kwargs": {
+      "drop_params": true,
+      "extra_headers": {
+       "X-Session-ID": "<34자 b1e8173be5c866f7>"
+      }
+     },
+     "litellm_model_registry": null,
+     "set_cache_control": null,
+     "cost_tracking": "<13자 e53e01b801228216>",
+     "format_error_template": "<841자 03b5a9fab17867bf>",
+     "observation_template": "<599자 bf5a29fe56e29758>",
+     "multimodal_regex": ""
+    },
+    "model_type": "minisweagent.models.litellm_model.LitellmModel",
+    "environment": {
+     "cwd": "",
+     "env": {
+      "PAGER": "<3자 77af778b51abd4a3>",
+      "MANPAGER": "<3자 77af778b51abd4a3>",
+      "LESS": "<2자 dcd721f8f8b3e495>",
+      "PIP_PROGRESS_BAR": "<3자 b4dc66dde806261b>",
+      "TQDM_DISABLE": "<1자 6b86b273ff34fce1>"
+     },
+     "timeout": 30
+    },
+    "environment_type": "minisweagent.environments.local.LocalEnvironment"
+   },
+   "mini_version": "2.4.6",
+   "exit_status": "Submitted",
+   "submission": ""
+  },
+  "messages": [
+   {
+    "role": "system",
+    "content": "<62자 1c5d1622923d1282>"
+   },
+   {
+    "role": "user",
+    "content": "<3379자 b1aaa91cd1dd17b5>"
+   },
+   {
+    "content": "<74자 0ebe2f8aa1edf966>",
+    "role": "assistant",
+    "tool_calls": [
+     {
+      "function": {
+       "arguments": "{\"command\": \"<77자 673f5b3adac0ff25>\"}",
+       "name": "bash"
+      },
+      "id": "chatcmpl-tool-88580b0ace6cf431",
+      "type": "function"
+     }
+    ],
+    "function_call": null,
+    "reasoning_content": "<530자 366ea531d0b47044>",
+    "provider_specific_fields": {
+     "refusal": null,
+     "reasoning": "<530자 366ea531d0b47044>"
+    },
+    "extra": {
+     "actions": [
+      {
+       "command": "<77자 673f5b3adac0ff25>",
+       "tool_call_id": "chatcmpl-tool-88580b0ace6cf431"
+      }
+     ],
+     "response": {
+      "id": "chatcmpl-8ea9fb65eb13390e",
+      "created": 1789536156,
+      "model": "<26자 0d1a7e5763a54b4a>",
+      "object": "<15자 e5ceded10e0255cf>",
+      "system_fingerprint": "<24자 4643f62e3a28dcf7>",
+      "choices": [
+       {
+        "finish_reason": "<10자 8e920ae7d06bef0e>",
+        "index": 0,
+        "message": {
+         "content": "<74자 0ebe2f8aa1edf966>",
+         "role": "assistant",
+         "tool_calls": [
+          {
+           "function": {
+            "arguments": "{\"command\": \"<77자 673f5b3adac0ff25>\"}",
+            "name": "bash"
+           },
+           "id": "chatcmpl-tool-88580b0ace6cf431",
+           "type": "function"
+          }
+         ],
+         "function_call": null,
+         "reasoning_content": "<530자 366ea531d0b47044>",
+         "provider_specific_fields": {
+          "refusal": null,
+          "reasoning": "<530자 366ea531d0b47044>"
+         }
+        },
+        "provider_specific_fields": {}
+       }
+      ],
+      "usage": {
+       "completion_tokens": 173,
+       "prompt_tokens": 968,
+       "total_tokens": 1141,
+       "completion_tokens_details": null,
+       "prompt_tokens_details": {
+        "audio_tokens": null,
+        "cached_tokens": 896,
+        "created_cache_tokens": 64
+       }
+      },
+      "moderation": null,
+      "service_tier": null
+     },
+     "cost": 0.0,
+     "timestamp": 1789536158.434783
+    }
+   },
+   {
+    "content": "{\"returncode\": 0, \"output\": \"<109자 ac33a806e6839fe3>\"}",
+    "extra": {
+     "raw_output": "<109자 ac33a806e6839fe3>",
+     "returncode": 0,
+     "timestamp": 1789536158.4499586,
+     "exception_info": ""
+    },
+    "tool_call_id": "chatcmpl-tool-88580b0ace6cf431",
+    "role": "tool"
+   },
+   {
+    "content": "<54자 09ba3465ae3a4f93>",
+    "role": "assistant",
+    "tool_calls": [
+     {
+      "function": {
+       "arguments": "{\"command\": \"<2510자 281e154d2f017438>\"}",
+       "name": "bash"
+      },
+      "id": "chatcmpl-tool-a1136983182af6ce",
+      "type": "function"
+     }
+    ],
+    "function_call": null,
+    "reasoning_content": "<21765자 b3feefb7c7d6ed43>",
+    "provider_specific_fields": {
+     "refusal": null,
+     "reasoning": "<21765자 b3feefb7c7d6ed43>"
+    },
+    "extra": {
+     "actions": [
+      {
+       "command": "<2510자 281e154d2f017438>",
+       "tool_call_id": "chatcmpl-tool-a1136983182af6ce"
+      }
+     ],
+     "response": {
+      "id": "chatcmpl-ab1a050cea644762",
+      "created": 1789536219,
+      "model": "<26자 0d1a7e5763a54b4a>",
+      "object": "<15자 e5ceded10e0255cf>",
+      "system_fingerprint": "<24자 4643f62e3a28dcf7>",
+      "choices": [
+       {
+        "finish_reason": "<10자 8e920ae7d06bef0e>",
+        "index": 0,
+        "message": {
+         "content": "<54자 09ba3465ae3a4f93>",
+         "role": "assistant",
+         "tool_calls": [
+          {
+           "function": {
+            "arguments": "{\"command\": \"<2510자 281e154d2f017438>\"}",
+            "name": "bash"
+           },
+           "id": "chatcmpl-tool-a1136983182af6ce",
+           "type": "function"
+          }
+         ],
+         "function_call": null,
+         "reasoning_content": "<21765자 b3feefb7c7d6ed43>",
+         "provider_specific_fields": {
+          "refusal": null,
+          "reasoning": "<21765자 b3feefb7c7d6ed43>"
+         }
+        },
+        "provider_specific_fields": {}
+       }
+      ],
+      "usage": {
+       "completion_tokens": 5589,
+       "prompt_tokens": 1223,
+       "total_tokens": 6812,
+       "completion_tokens_details": null,
+       "prompt_tokens_details": {
+        "audio_tokens": null,
+        "cached_tokens": 1152,
+        "created_cache_tokens": 64
+       }
+      },
+      "moderation": null,
+      "service_tier": null
+     },
+     "cost": 0.0,
+     "timestamp": 1789536274.5016515
+    }
+   },
+   {
+    "content": "{\"returncode\": 0, \"output\": \"<2454자 de5680a0e26c72e3>\"}",
+    "extra": {
+     "raw_output": "<2454자 de5680a0e26c72e3>",
+     "returncode": 0,
+     "timestamp": 1789536274.5190578,
+     "exception_info": ""
+    },
+    "tool_call_id": "chatcmpl-tool-a1136983182af6ce",
+    "role": "tool"
+   },
+   {
+    "content": "<101자 d870a458a32cc535>",
+    "role": "assistant",
+    "tool_calls": [
+     {
+      "function": {
+       "arguments": "{\"command\": \"<7221자 5791afeb8d6c909f>\"}",
+       "name": "bash"
+      },
+      "id": "chatcmpl-tool-bc195d14f258da43",
+      "type": "function"
+     }
+    ],
+    "function_call": null,
+    "reasoning_content": "<312자 e4ee698a0a13b8ec>",
+    "provider_specific_fields": {
+     "refusal": null,
+     "reasoning": "<312자 e4ee698a0a13b8ec>"
+    },
+    "extra": {
+     "actions": [
+      {
+       "command": "<7221자 5791afeb8d6c909f>",
+       "tool_call_id": "chatcmpl-tool-bc195d14f258da43"
+      }
+     ],
+     "response": {
+      "id": "chatcmpl-9d80bfb240a15de3",
+      "created": 1789536274,
+      "model": "<26자 0d1a7e5763a54b4a>",
+      "object": "<15자 e5ceded10e0255cf>",
+      "system_fingerprint": "<24자 4643f62e3a28dcf7>",
+      "choices": [
+       {
+        "finish_reason": "<10자 8e920ae7d06bef0e>",
+        "index": 0,
+        "message": {
+         "content": "<101자 d870a458a32cc535>",
+         "role": "assistant",
+         "tool_calls": [
+          {
+           "function": {
+            "arguments": "{\"command\": \"<7221자 5791afeb8d6c909f>\"}",
+            "name": "bash"
+           },
+           "id": "chatcmpl-tool-bc195d14f258da43",
+           "type": "function"
+          }
+         ],
+         "function_call": null,
+         "reasoning_content": "<312자 e4ee698a0a13b8ec>",
+         "provider_specific_fields": {
+          "refusal": null,
+          "reasoning": "<312자 e4ee698a0a13b8ec>"
+         }
+        },
+        "provider_specific_fields": {}
+       }
+      ],
+      "usage": {
+       "completion_tokens": 1773,
+       "prompt_tokens": 7482,
+       "total_tokens": 9255,
+       "completion_tokens_details": null,
+       "prompt_tokens_details": {
+        "audio_tokens": null,
+        "cached_tokens": 6720,
+        "created_cache_tokens": 704
+       }
+      },
+      "moderation": null,
+      "service_tier": null
+     },
+     "cost": 0.0,
+     "timestamp": 1789536288.5949466
+    }
+   },
+   {
+    "content": "{\"returncode\": -1, \"output\": \"<641자 071648e73a642753>\", \"exception_info\": \"<7305자 330a17146df7b670>\"}",
+    "extra": {
+     "raw_output": "<641자 071648e73a642753>",
+     "returncode": -1,
+     "timestamp": 1789536318.6134293,
+     "exception_info": "<7305자 330a17146df7b670>",
+     "exception_type": "TimeoutExpired",
+     "exception": "<7258자 07aa057b6120c10a>"
+    },
+    "tool_call_id": "chatcmpl-tool-bc195d14f258da43",
+    "role": "tool"
+   },
+   {
+    "content": "<218자 a35307959cb47cd6>",
+    "role": "assistant",
+    "tool_calls": [
+     {
+      "function": {
+       "arguments": "{\"command\": \"<8048자 a03f3b3055af7694>\"}",
+       "name": "bash"
+      },
+      "id": "chatcmpl-tool-a098b5cb1057407e",
+      "type": "function"
+     }
+    ],
+    "function_call": null,
+    "reasoning_content": "<7750자 184ddc6bed437d8d>",
+    "provider_specific_fields": {
+     "refusal": null,
+     "reasoning": "<7750자 184ddc6bed437d8d>"
+    },
+    "extra": {
+     "actions": [
+      {
+       "command": "<8048자 a03f3b3055af7694>",
+       "tool_call_id": "chatcmpl-tool-a098b5cb1057407e"
+      }
+     ],
+     "response": {
+      "id": "chatcmpl-b11c3711cb8c13a3",
+      "created": 1789536318,
+      "model": "<26자 0d1a7e5763a54b4a>",
+      "object": "<15자 e5ceded10e0255cf>",
+      "system_fingerprint": "<24자 4643f62e3a28dcf7>",
+      "choices": [
+       {
+        "finish_reason": "<10자 8e920ae7d06bef0e>",
+        "index": 0,
+        "message": {
+         "content": "<218자 a35307959cb47cd6>",
+         "role": "assistant",
+         "tool_calls": [
+          {
+           "function": {
+            "arguments": "{\"command\": \"<8048자 a03f3b3055af7694>\"}",
+            "name": "bash"
+           },
+           "id": "chatcmpl-tool-a098b5cb1057407e",
+           "type": "function"
+          }
+         ],
+         "function_call": null,
+         "reasoning_content": "<7750자 184ddc6bed437d8d>",
+         "provider_specific_fields": {
+          "refusal": null,
+          "reasoning": "<7750자 184ddc6bed437d8d>"
+         }
+        },
+        "provider_specific_fields": {}
+       }
+      ],
+      "usage": {
+       "completion_tokens": 3728,
+       "prompt_tokens": 11651,
+       "total_tokens": 15379,
+       "completion_tokens_details": null,
+       "prompt_tokens_details": {
+        "audio_tokens": null,
+        "cached_tokens": 7424,
+        "created_cache_tokens": 4224
+       }
+      },
+      "moderation": null,
+      "service_tier": null
+     },
+     "cost": 0.0,
+     "timestamp": 1789536344.0938275
+    }
+   },
+   {
+    "content": "{\"returncode\": 0, \"output\": \"<793자 891ab31886740b1d>\"}",
+    "extra": {
+     "raw_output": "<793자 891ab31886740b1d>",
+     "returncode": 0,
+     "timestamp": 1789536346.0150986,
+     "exception_info": ""
+    },
+    "tool_call_id": "chatcmpl-tool-a098b5cb1057407e",
+    "role": "tool"
+   },
+   {
+    "content": "<130자 f6d3127a8fd671e7>",
+    "role": "assistant",
+    "tool_calls": [
+     {
+      "function": {
+       "arguments": "{\"command\": \"<208자 48655e33e46e316e>\"}",
+       "name": "bash"
+      },
+      "id": "chatcmpl-tool-927c56d5ef57dc11",
+      "type": "function"
+     }
+    ],
+    "function_call": null,
+    "reasoning_content": "<949자 9e426b8dea605fbb>",
+    "provider_specific_fields": {
+     "refusal": null,
+     "reasoning": "<949자 9e426b8dea605fbb>"
+    },
+    "extra": {
+     "actions": [
+      {
+       "command": "<208자 48655e33e46e316e>",
+       "tool_call_id": "chatcmpl-tool-927c56d5ef57dc11"
+      }
+     ],
+     "response": {
+      "id": "chatcmpl-94776a5d99798a1d",
+      "created": 1789536346,
+      "model": "<26자 0d1a7e5763a54b4a>",
+      "object": "<15자 e5ceded10e0255cf>",
+      "system_fingerprint": "<24자 4643f62e3a28dcf7>",
+      "choices": [
+       {
+        "finish_reason": "<10자 8e920ae7d06bef0e>",
+        "index": 0,
+        "message": {
+         "content": "<130자 f6d3127a8fd671e7>",
+         "role": "assistant",
+         "tool_calls": [
+          {
+           "function": {
+            "arguments": "{\"command\": \"<208자 48655e33e46e316e>\"}",
+            "name": "bash"
+           },
+           "id": "chatcmpl-tool-927c56d5ef57dc11",
+           "type": "function"
+          }
+         ],
+         "function_call": null,
+         "reasoning_content": "<949자 9e426b8dea605fbb>",
+         "provider_specific_fields": {
+          "refusal": null,
+          "reasoning": "<949자 9e426b8dea605fbb>"
+         }
+        },
+        "provider_specific_fields": {}
+       }
+      ],
+      "usage": {
+       "completion_tokens": 316,
+       "prompt_tokens": 15626,
+       "total_tokens": 15942,
+       "completion_tokens_details": null,
+       "prompt_tokens_details": {
+        "audio_tokens": null,
+        "cached_tokens": 15360,
+        "created_cache_tokens": 256
+       }
+      },
+      "moderation": null,
+      "service_tier": null
+     },
+     "cost": 0.0,
+     "timestamp": 1789536348.630416
+    }
+   },
+   {
+    "content": "{\"returncode\": 0, \"output\": \"<124자 0b47226ae860474a>\"}",
+    "extra": {
+     "raw_output": "<124자 0b47226ae860474a>",
+     "returncode": 0,
+     "timestamp": 1789536348.7363122,
+     "exception_info": ""
+    },
+    "tool_call_id": "chatcmpl-tool-927c56d5ef57dc11",
+    "role": "tool"
+   },
+   {
+    "content": "<117자 cc68786aba685b48>",
+    "role": "assistant",
+    "tool_calls": [
+     {
+      "function": {
+       "arguments": "{\"command\": \"<18자 3d410a6ce8a0a951>\"}",
+       "name": "bash"
+      },
+      "id": "chatcmpl-tool-a71b0522e244db00",
+      "type": "function"
+     }
+    ],
+    "function_call": null,
+    "reasoning_content": "<90자 4672878ebfe5878f>",
+    "provider_specific_fields": {
+     "refusal": null,
+     "reasoning": "<90자 4672878ebfe5878f>"
+    },
+    "extra": {
+     "actions": [
+      {
+       "command": "<18자 3d410a6ce8a0a951>",
+       "tool_call_id": "chatcmpl-tool-a71b0522e244db00"
+      }
+     ],
+     "response": {
+      "id": "chatcmpl-b12be1f8ca1b40b1",
+      "created": 1789536349,
+      "model": "<26자 0d1a7e5763a54b4a>",
+      "object": "<15자 e5ceded10e0255cf>",
+      "system_fingerprint": "<24자 4643f62e3a28dcf7>",
+      "choices": [
+       {
+        "finish_reason": "<10자 8e920ae7d06bef0e>",
+        "index": 0,
+        "message": {
+         "content": "<117자 cc68786aba685b48>",
+         "role": "assistant",
+         "tool_calls": [
+          {
+           "function": {
+            "arguments": "{\"command\": \"<18자 3d410a6ce8a0a951>\"}",
+            "name": "bash"
+           },
+           "id": "chatcmpl-tool-a71b0522e244db00",
+           "type": "function"
+          }
+         ],
+         "function_call": null,
+         "reasoning_content": "<90자 4672878ebfe5878f>",
+         "provider_specific_fields": {
+          "refusal": null,
+          "reasoning": "<90자 4672878ebfe5878f>"
+         }
+        },
+        "provider_specific_fields": {}
+       }
+      ],
+      "usage": {
+       "completion_tokens": 56,
+       "prompt_tokens": 16023,
+       "total_tokens": 16079,
+       "completion_tokens_details": null,
+       "prompt_tokens_details": {
+        "audio_tokens": null,
+        "cached_tokens": 15872,
+        "created_cache_tokens": 128
+       }
+      },
+      "moderation": null,
+      "service_tier": null
+     },
+     "cost": 0.0,
+     "timestamp": 1789536349.5554807
+    }
+   },
+   {
+    "content": "{\"returncode\": 0, \"output\": \"<2939자 29426c6a2c684724>\"}",
+    "extra": {
+     "raw_output": "<2939자 29426c6a2c684724>",
+     "returncode": 0,
+     "timestamp": 1789536349.5650463,
+     "exception_info": ""
+    },
+    "tool_call_id": "chatcmpl-tool-a71b0522e244db00",
+    "role": "tool"
+   },
+   {
+    "content": "<1263자 48c7ea751f812960>",
+    "role": "assistant",
+    "tool_calls": [
+     {
+      "function": {
+       "arguments": "{\"command\": \"<42자 2e2577cea459e468>\"}",
+       "name": "bash"
+      },
+      "id": "chatcmpl-tool-8bd34003df2f0357",
+      "type": "function"
+     }
+    ],
+    "function_call": null,
+    "reasoning_content": "<1244자 e0d94f958ff25fc2>",
+    "provider_specific_fields": {
+     "refusal": null,
+     "reasoning": "<1244자 e0d94f958ff25fc2>"
+    },
+    "extra": {
+     "actions": [
+      {
+       "command": "<42자 2e2577cea459e468>",
+       "tool_call_id": "chatcmpl-tool-8bd34003df2f0357"
+      }
+     ],
+     "response": {
+      "id": "chatcmpl-a269e1f156231c59",
+      "created": 1789536349,
+      "model": "<26자 0d1a7e5763a54b4a>",
+      "object": "<15자 e5ceded10e0255cf>",
+      "system_fingerprint": "<24자 4643f62e3a28dcf7>",
+      "choices": [
+       {
+        "finish_reason": "<10자 8e920ae7d06bef0e>",
+        "index": 0,
+        "message": {
+         "content": "<1263자 48c7ea751f812960>",
+         "role": "assistant",
+         "tool_calls": [
+          {
+           "function": {
+            "arguments": "{\"command\": \"<42자 2e2577cea459e468>\"}",
+            "name": "bash"
+           },
+           "id": "chatcmpl-tool-8bd34003df2f0357",
+           "type": "function"
+          }
+         ],
+         "function_call": null,
+         "reasoning_content": "<1244자 e0d94f958ff25fc2>",
+         "provider_specific_fields": {
+          "refusal": null,
+          "reasoning": "<1244자 e0d94f958ff25fc2>"
+         }
+        },
+        "provider_specific_fields": {}
+       }
+      ],
+      "usage": {
+       "completion_tokens": 599,
+       "prompt_tokens": 17035,
+       "total_tokens": 17634,
+       "completion_tokens_details": null,
+       "prompt_tokens_details": {
+        "audio_tokens": null,
+        "cached_tokens": 16000,
+        "created_cache_tokens": 1024
+       }
+      },
+      "moderation": null,
+      "service_tier": null
+     },
+     "cost": 0.0,
+     "timestamp": 1789536354.5960958
+    }
+   },
+   {
+    "content": "{\"returncode\": -1, \"output\": \"\", \"exception_info\": \"<23자 cd6592f9645b3510>\"}",
+    "extra": {
+     "raw_output": "",
+     "returncode": -1,
+     "timestamp": 1789536354.605003,
+     "exception_info": "<23자 cd6592f9645b3510>"
+    },
+    "tool_call_id": "chatcmpl-tool-8bd34003df2f0357",
+    "role": "tool"
+   },
+   {
+    "role": "exit",
+    "content": "",
+    "extra": {
+     "exit_status": "Submitted",
+     "submission": ""
+    }
+   }
+  ],
+  "trajectory_format": "mini-swe-agent-1.1"
+ }
+]

@@ -1,0 +1,44 @@
+    async def download_file(self, source_path: str, target_path: Path | str):
+        """Download file from pod."""
+        if self._compose_mode:
+            assert self._dind is not None
+            return await self._dind.download_file(source_path, target_path)
+
+        await self._ensure_client()
+
+        target_path = Path(target_path)
+        target_path.parent.mkdir(parents=True, exist_ok=True)
+
+        exec_command = ["tar", "cf", "-", source_path]
+
+        resp = await asyncio.to_thread(
+            stream,
+            self._api.connect_get_namespaced_pod_exec,
+            self.pod_name,
+            self.namespace,
+            command=exec_command,
+            stderr=True,
+            stdin=False,
+            stdout=True,
+            tty=False,
+            _preload_content=False,
+        )
+
+        tar_data = b""
+        while resp.is_open():
+            resp.update(timeout=1)
+            if resp.peek_stdout():
+                data = resp.read_stdout()
+                if isinstance(data, str):
+                    data = data.encode("utf-8", errors="surrogateescape")
+                tar_data += data
+
+        tar_buffer = io.BytesIO(tar_data)
+        with tarfile.open(fileobj=tar_buffer, mode="r") as tar:
+            for member in tar.getmembers():
+                if member.name == source_path or member.name.startswith(
+                    source_path.lstrip("/")
+                ):
+                    member.name = target_path.name
+                    tar.extract(member, path=str(target_path.parent))
+                    break

@@ -1,0 +1,6 @@
+[project]
+name = "shell-agent"
+version = "0.1.0"
+description = "Minimal ACP agent that solves a task with shell commands, for the acp runtime"
+requires-python = ">=3.12"
+dependencies = ["agent-client-protocol==0.12.1"]

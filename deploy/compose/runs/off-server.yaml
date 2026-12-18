@@ -1,0 +1,3 @@
+# Extended by the server in compose.yaml when STUDIO_RUNS is empty: the server stays as it is.
+services:
+  server: {}

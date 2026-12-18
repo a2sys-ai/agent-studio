@@ -1,0 +1,151 @@
+    async def download_dir(self, source_dir: str, target_dir: Path | str):
+        """Download directory from pod."""
+        if self._compose_mode:
+            assert self._dind is not None
+            return await self._dind.download_dir(source_dir, target_dir)
+
+        await self._ensure_client()
+
+        target_dir = Path(target_dir)
+        target_dir.mkdir(parents=True, exist_ok=True)
+
+        exec_command = ["sh", "-c", f"cd {source_dir} && tar cf - ."]
+
+        try:
+            resp = await asyncio.to_thread(
+                stream,
+                self._api.connect_get_namespaced_pod_exec,
+                self.pod_name,
+                self.namespace,
+                command=exec_command,
+                stderr=True,
+                stdin=False,
+                stdout=True,
+                tty=False,
+                _preload_content=False,
+                binary=True,
+            )
+        except ApiException as e:
+            if e.status == 404:
+                raise RuntimeError(f"Pod {self.pod_name} not found (404).")
+            elif e.status == 500:
+                raise RuntimeError(f"Pod {self.pod_name} is in an error state (500).")
+            raise
+
+        def unpack(tar: tarfile.TarFile) -> None:
+            GKEEnvironment._extract_tar_stream(tar, target_dir)
+
+        received, stderr_data, extract_error = self._receive_tar(resp, unpack)
+
+        stderr_text = stderr_data.decode("utf-8", "replace")
+        if stderr_text and (
+            "No such file or directory" in stderr_text or "cannot cd" in stderr_text
+        ):
+            raise RuntimeError(
+                f"Failed to access directory {source_dir} in pod {self.pod_name}: {stderr_text.strip()}"
+            )
+
+        if not received:
+            raise RuntimeError(
+                f"No data received when downloading {source_dir} from pod {self.pod_name}."
+            )
+
+        if extract_error is not None:
+            raise RuntimeError(
+                f"Failed to extract directory {source_dir} from pod {self.pod_name}: {extract_error}"
+            )
+
+    # Patched: the three below are shared by the four downloads (`download_file`, `download_dir`,
+    # and compose's `_GKEDinDCompose._tar_download_file` and `_tar_download_dir`).
+
+    class _ExecStdout:
+        """Expose the exec stream's stdout as a file for `tarfile` stream mode; stderr is collected
+        separately.
+
+        Holds only the latest chunk, the frames read by one `WSClient.update`.
+
+        Keeps draining the channel after the stream closes. `peek_stderr` also calls `update`
+        internally and can receive the last stdout frame together with the close; stopping as soon
+        as `is_open()` turns false, as upstream does, would drop it and truncate the tar.
+        """
+
+        def __init__(self, resp) -> None:
+            self._resp = resp
+            self._chunk = memoryview(b"")
+            self.received = 0
+            self.stderr = b""
+
+        def _take(self) -> None:
+            if self._resp.peek_stdout():
+                self._chunk = memoryview(self._resp.read_stdout())
+                self.received += len(self._chunk)
+            if self._resp.peek_stderr():
+                self.stderr += self._resp.read_stderr()
+
+        def read(self, size: int = -1) -> bytes:
+            while not self._chunk:
+                if self._resp.is_open():
+                    self._resp.update(timeout=1)
+                    self._take()
+                else:
+                    # `update` returns at once after close, so only drain what is left.
+                    self._take()
+                    if not self._chunk:
+                        break
+            if size < 0:
+                size = len(self._chunk)
+            data = bytes(self._chunk[:size])
+            self._chunk = self._chunk[size:]
+            return data
+
+    @staticmethod
+    def _receive_tar(resp, unpack) -> tuple[int, bytes, tarfile.TarError | None]:
+        """Extract the tar from a binary exec stream with `unpack(tar)` as it arrives, reading
+        until the stream closes.
+
+        The tar is never collected in memory. Upstream joins it into one bytes object before
+        extracting, so downloading a large agent folder costs the runner about three times its
+        size. `unpack` gets an archive opened in stream mode (`r|*`), so it reads each member
+        once, in order.
+
+        The kubernetes `WSClient` keeps another copy of stdout in `_all`. kubernetes 37.0.1
+        `stream` rejects the `capture_all` argument that would turn it off instead of passing it
+        to the websocket, so the buffer is replaced with one that keeps nothing before any frame
+        is read. This path never calls `read_all`.
+
+        Returns the stdout byte count, stderr and the `TarError` raised while extracting (or
+        None). Errors are not raised here so callers can check stderr and empty responses first,
+        as upstream does.
+        """
+        from kubernetes.stream.ws_client import _IgnoredIO
+
+        resp._all = _IgnoredIO()
+        stdout = GKEEnvironment._ExecStdout(resp)
+        error = None
+        try:
+            with tarfile.open(fileobj=stdout, mode="r|*") as tar:
+                unpack(tar)
+        except tarfile.TarError as e:
+            error = e
+        except BaseException:
+            # Errors such as a full disk propagate. The stream must be closed first, or
+            # `tar cf -` in the pod blocks on write.
+            resp.close()
+            raise
+        while stdout.read(1 << 20):
+            pass
+        return stdout.received, stdout.stderr, error
+
+    @staticmethod
+    def _extract_tar_stream(tar: tarfile.TarFile, target_dir: Path) -> None:
+        """Extract a stream-mode archive by the same rules as harbor's `tar_transfer.extract_dir`.
+
+        Skips only members the `data` filter refuses (absolute paths, links pointing outside the
+        target and so on) and extracts the rest. `extract_dir` itself needs a seekable file.
+        """
+        for member in tar:
+            try:
+                tar.extract(member, target_dir, filter="data")
+            except tarfile.FilterError as e:
+                logger.debug(f"Skipping refused tar member {member.name!r}: {e}")
+

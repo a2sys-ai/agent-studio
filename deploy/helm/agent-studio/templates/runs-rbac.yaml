@@ -1,0 +1,94 @@
+{{- if include "agent-studio.runs.enabled" . }}
+{{- /* Both Roles are namespaced and hold only what each side calls: wider rules would let the
+server, or an agent under evaluation through its runner, change resources outside this release. */}}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "agent-studio.serverServiceAccountName" . }}
+  labels:
+    {{- include "agent-studio.labels" . | nindent 4 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "agent-studio.serverServiceAccountName" . }}
+  labels:
+    {{- include "agent-studio.labels" . | nindent 4 }}
+rules:
+  # Start and cancel runner Jobs.
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["create", "get", "delete"]
+  # Find a Run's runner pod and read its output.
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["list"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+  # The per-Run Secret that hands credentials to the runner.
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["create", "patch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "agent-studio.serverServiceAccountName" . }}
+  labels:
+    {{- include "agent-studio.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "agent-studio.serverServiceAccountName" . }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "agent-studio.serverServiceAccountName" . }}
+    namespace: {{ .Release.Namespace }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "agent-studio.runnerServiceAccountName" . }}
+  labels:
+    {{- include "agent-studio.labels" . | nindent 4 }}
+{{- with .Values.imagePullSecrets }}
+# Runner Jobs name no pull secrets of their own; their pods get these from the ServiceAccount.
+imagePullSecrets:
+  {{- toYaml . | nindent 2 }}
+{{- end }}
+---
+# The rules harbor/README.md lists for the runner: task pods, commands in them, and the
+# NetworkPolicy of a task that restricts the network.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "agent-studio.runnerServiceAccountName" . }}
+  labels:
+    {{- include "agent-studio.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["create", "get", "delete"]
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["create", "get"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["networkpolicies"]
+    verbs: ["create", "patch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "agent-studio.runnerServiceAccountName" . }}
+  labels:
+    {{- include "agent-studio.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "agent-studio.runnerServiceAccountName" . }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "agent-studio.runnerServiceAccountName" . }}
+    namespace: {{ .Release.Namespace }}
+{{- end }}

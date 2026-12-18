@@ -1,0 +1,7 @@
+[project]
+name = "openhands-acp"
+version = "0.1.0"
+description = "Runs the OpenHands CLI in its ACP mode, for the acp runtime"
+requires-python = "==3.12.*"
+# openhands 1.16.0 imports authlib without declaring it.
+dependencies = ["openhands==1.16.0", "authlib"]

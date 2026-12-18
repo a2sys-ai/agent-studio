@@ -1,0 +1,88 @@
+[project]
+name = "studio"
+version = "0.1.0"
+description = "agent-studio backend"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "aiosqlite>=0.20",
+    "alembic>=1.14",
+    "argon2-cffi>=23.1",
+    "asyncpg>=0.30",
+
+    # Imported directly, so do not rely on kubernetes-asyncio pulling it in.
+    "aiohttp>=3.10",
+    "cryptography>=44",
+    "fastapi>=0.115",
+
+    # ADC tokens for reading run artifacts from GCS, without the official storage SDK.
+    "google-auth>=2.35",
+    "httpx>=0.28",
+
+    # httpx leaks pool connections of cancelled requests; this fork releases often, so pin it.
+    "httpx2==2.16.2",
+    "itsdangerous>=2.2",
+
+    # Versions follow the k8s API: 36.x is the k8s 1.36 client.
+    "kubernetes-asyncio>=36.1",
+
+    # Pod logs vanish after the Job TTL, so finished runs read their logs from Cloud Logging.
+    "google-cloud-logging>=3.11",
+    "pydantic-settings>=2.6",
+
+    "prometheus-client>=0.21",
+
+    # Imported directly, so do not rely on kubernetes-asyncio pulling it in.
+    "pyyaml>=6.0",
+
+    # Token refresh transport for google-auth (google.auth.transport.requests).
+    "requests>=2.32",
+    "sqlalchemy[asyncio]>=2.0",
+    "uvicorn[standard]>=0.32",
+
+    "litellm==1.111.1",
+
+    # Writes the .xlsx files the result tables export (`services/xlsx.py`).
+    "openpyxl>=3.1",
+    # Time zone data for the export's `tz` (`zoneinfo`), so it does not depend on the OS having
+    # it: slim images and Windows may not.
+    "tzdata>=2024.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+
+    # ruff changes stable rules and formatter style in minor releases, so cap the minor.
+    "ruff>=0.16.1,<0.17",
+    "pytest-asyncio>=0.24",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+
+packages = ["src/studio"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+# Copied byte for byte from upstream; left unedited so they can be checked against its sha.
+extend-exclude = [
+  "../harbor/agents/automationbench_parity_agent.py",
+  "../harbor/agents/browsecomp_plus_official",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+asyncio_mode = "auto"
+markers = [
+    "scenario: Epic smoke flows using an isolated Postgres database and fake external services",
+    "integration: requires a real Postgres specified by TEST_DATABASE_URL",
+]

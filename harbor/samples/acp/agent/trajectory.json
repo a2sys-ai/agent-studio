@@ -1,0 +1,76 @@
+{
+ "schema_version": "ATIF-v1.6",
+ "session_id": "0",
+ "agent": {
+  "name": "acp-repo/agent313",
+  "version": "workdir",
+  "model_name": "fakegw/fake-model",
+  "extra": {
+   "auth_policy": "auto",
+   "selected_authenticate_method_id": null,
+   "selected_distribution": "uvx",
+   "source": null
+  }
+ },
+ "steps": [
+  {
+   "step_id": 1,
+   "source": "user",
+   "message": "<98자 537cf084fefb42a8>"
+  },
+  {
+   "step_id": 2,
+   "source": "agent",
+   "model_name": "fakegw/fake-model",
+   "message": "I will write the file.",
+   "tool_calls": [
+    {
+     "tool_call_id": "call_1",
+     "function_name": "execute",
+     "arguments": {
+      "command": "<53자 9d08dbba35352d28>"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "call_1",
+      "content": "Hello, world!\n\n[exit code: 0]"
+     }
+    ]
+   },
+   "extra": {
+    "session_update_counts": {
+     "agent_message_chunk": 1,
+     "tool_call": 1,
+     "tool_call_update": 1
+    },
+    "permissions_requested": 0
+   }
+  },
+  {
+   "step_id": 3,
+   "source": "agent",
+   "model_name": "fakegw/fake-model",
+   "message": "hello.txt is written.",
+   "metrics": {
+    "prompt_tokens": 240,
+    "completion_tokens": 60,
+    "cached_tokens": 40
+   },
+   "extra": {
+    "session_update_counts": {
+     "agent_message_chunk": 1
+    },
+    "permissions_requested": 0
+   }
+  }
+ ],
+ "notes": "<130자 6c310755938fd9ba>",
+ "final_metrics": {
+  "total_prompt_tokens": 240,
+  "total_completion_tokens": 60,
+  "total_steps": 3
+ }
+}

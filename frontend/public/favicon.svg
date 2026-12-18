@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <!-- 사이드바 브랜드 마크와 같은 도형. 색은 목업의 accent → c4. -->
+  <defs>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2f66f5" />
+      <stop offset="1" stop-color="#7c5cf0" />
+    </linearGradient>
+  </defs>
+  <rect width="24" height="24" rx="7" fill="url(#brand)" />
+  <rect
+    x="6"
+    y="6"
+    width="12"
+    height="12"
+    rx="3"
+    fill="none"
+    stroke="#ffffff"
+    stroke-opacity="0.85"
+    stroke-width="1.6"
+  />
+</svg>

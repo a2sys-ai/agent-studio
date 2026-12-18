@@ -1,0 +1,25 @@
+{
+  "compareFormat": {
+    "betterHint": "구간 전체가 Baseline보다 높습니다.",
+    "cacheHitHint": "x는 trial 하나의 입력 토큰 중 캐시에서 읽은 토큰의 비율입니다. 캐시 토큰 수를 입력 토큰 수로 나누며, 차이는 %p로 표시합니다.",
+    "costHint": "x는 trial 하나에서 발생한 LLM 비용의 합입니다. 비용이 기록되지 않은 trial은 평균에서 제외합니다.",
+    "differsMany_one": "Baseline과 다른 조건이 {{count}}가지({{axes}})라 결과 차이를 한 조건의 영향으로 보기 어렵습니다.",
+    "differsMany_other": "Baseline과 다른 조건이 {{count}}가지({{axes}})라 결과 차이를 한 조건의 영향으로 보기 어렵습니다.",
+    "differsOne": "Baseline과 {{axes}}만 다릅니다.",
+    "fetchFailed": "결과를 불러오지 못한 Run이 있어 집계를 보류했습니다.",
+    "inputPerCallHint": "x는 trial 하나의 입력 토큰 수를 LLM 호출 수로 나눈 값입니다. LLM 호출 한 번에 보낸 평균 입력 토큰 수를 뜻합니다.",
+    "inputTokensHint": "x는 trial 하나가 모델에 보낸 입력 토큰 수입니다. 캐시에서 읽은 토큰도 포함합니다.",
+    "limitedHint": "반복이 5회 미만이거나 반복마다 Task 목록이나 시도 수가 다를 때, 한쪽 반복의 성공률이 모두 같을 때, 재표집한 차이가 단일 값일 때는 구간을 계산하지 않습니다.",
+    "limitedScoreHint": "반복이 5회 미만이거나 반복마다 Task 목록이나 시도 수가 다를 때, 한쪽 반복의 점수가 모두 같을 때, 재표집한 차이가 단일 값일 때는 구간을 계산하지 않습니다.",
+    "llmCallsHint": "x는 trial 하나가 LLM을 호출한 횟수입니다. 호출 수가 많거나 적다는 것만으로 더 좋은 결과라고 볼 수는 없습니다.",
+    "match": "판정 대상 조건이 모두 Baseline과 같습니다.",
+    "noRuns": "끝난 Run이 없습니다.",
+    "notRecorded": "기록되지 않은 조건({{axes}})이 있어 Baseline과 일치하는지 확인할 수 없습니다.",
+    "outputTokensHint": "x는 trial 하나가 모델에서 받은 출력 토큰 수입니다.",
+    "planUnknown": "실행 예정 Task가 기록되지 않은 Run이 있어 집계를 보류했습니다.",
+    "toolCallsHint": "x는 trial 하나가 도구를 호출한 횟수입니다. 호출 수가 많거나 적다는 것만으로 더 좋은 결과라고 볼 수는 없습니다.",
+    "uncertainHint": "구간이 0을 포함합니다. 두 결과가 같다는 의미는 아닙니다.",
+    "unrecorded": " 기록되지 않은 조건({{axes}})은 Baseline과 일치하는지 확인할 수 없습니다.",
+    "worseHint": "구간 전체가 Baseline보다 낮습니다."
+  }
+}

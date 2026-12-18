@@ -1,0 +1,221 @@
+    async def upload_file(self, source_path: Path | str, target_path: str):
+        """Upload file using kubectl cp equivalent."""
+        if self._compose_mode:
+            assert self._dind is not None
+            return await self._dind.upload_file(source_path, target_path)
+
+        await self._ensure_client()
+
+        await self._wait_for_container_exec_ready()
+
+        source_path = Path(source_path)
+
+        tar_buffer = io.BytesIO()
+        with tarfile.open(fileobj=tar_buffer, mode="w") as tar:
+            tar.add(str(source_path), arcname=Path(target_path).name)
+        data = tar_buffer.getvalue()
+
+        target_dir = str(Path(target_path).parent)
+        await self.exec(f"mkdir -p {target_dir}", user="root")
+
+        exec_command = self._tar_extract_command(len(data), target_dir)
+
+        resp = await asyncio.to_thread(
+            stream,
+            self._api.connect_get_namespaced_pod_exec,
+            self.pod_name,
+            self.namespace,
+            command=exec_command,
+            stderr=True,
+            stdin=True,
+            stdout=True,
+            tty=False,
+            _preload_content=False,
+        )
+
+        await asyncio.to_thread(
+            self._write_tar_and_wait, resp, data, self.pod_name, target_dir
+        )
+
+    # Patched: the constants and helpers below are shared by the three uploads (`upload_file`,
+    # `upload_dir`, compose's `_GKEDinDCompose._tar_extract_to_pod`). `_DirTar` and its helpers
+    # are used by the folder uploads, `upload_dir` and compose's `_tar_upload_dir`.
+
+    # Upper bound on waiting for extraction in the pod.
+    _TAR_EXTRACT_TIMEOUT_SEC = 300
+
+    # Size of one websocket message sent to stdin. Sending the tar as one message spikes runner
+    # memory to several times the tar size.
+    _STDIN_CHUNK_BYTES = 1 << 20
+
+    class _DirTar:
+        """Stream the same tar as harbor's `pack_dir` in `_STDIN_CHUNK_BYTES` chunks without
+        holding it in memory.
+
+        Upstream `pack_dir_to_bytes` holds the whole tar in memory, so uploading a large folder
+        raises runner memory by as much. Packing into a temporary file would use that much of
+        the pod's ephemeral storage instead and can get the pod evicted.
+
+        The receiving `head -c <size>` needs the size up front (`_tar_extract_command`), so the
+        folder is packed twice. The first pass writes zeros of the same length instead of file
+        content and only counts (`_SizingTarFile` opens files but never reads them). `send`
+        packs again with the real content. If the folder changed in between and the length
+        differs, it raises `RuntimeError`; the receiver gets a tar cut at that length and fails
+        or waits for more bytes, so the upload fails either way and the caller's `@retry`
+        uploads again. If the length is the same (a change within the 10240-byte record
+        padding), what was sent is the complete second pass.
+        """
+
+        def __init__(self, source_dir: Path) -> None:
+            self._source_dir = source_dir
+            self.size = self._pack(None)
+
+        def send(self, write) -> None:
+            sent = self._pack(write)
+            if sent != self.size:
+                raise RuntimeError(
+                    f"{self._source_dir} changed while uploading: counted {self.size} bytes, "
+                    f"packed {sent}"
+                )
+
+        def _pack(self, write) -> int:
+            """Pack in chunks to `write` and return the length; with `write` None, only count."""
+            sink = GKEEnvironment._ChunkSink(write)
+            tar_class = GKEEnvironment._SizingTarFile if write is None else tarfile.TarFile
+            with tar_class.open(fileobj=sink, mode="w|") as tar:
+                tar.add(self._source_dir, arcname=".")
+            sink.flush()
+            return sink.written
+
+    class _SizingTarFile(tarfile.TarFile):
+        """A TarFile that writes zeros instead of file content, with the same headers and length."""
+
+        def addfile(self, tarinfo, fileobj=None):
+            if fileobj is not None:
+                fileobj = GKEEnvironment._Zeros()
+            return super().addfile(tarinfo, fileobj)
+
+    class _Zeros:
+        def read(self, size: int = -1) -> bytes:
+            return bytes(max(size, 0))
+
+    class _ChunkSink:
+        """Group incoming bytes into `_STDIN_CHUNK_BYTES` chunks for `write` and count the length.
+
+        Chunks are passed as bytes because `WSClient.write_channel` sends a binary frame only
+        when `type(data) == bytes`. With `write` None, only count.
+        """
+
+        def __init__(self, write) -> None:
+            self._write = write
+            self._buffer = bytearray()
+            self.written = 0
+
+        def write(self, data) -> int:
+            self.written += len(data)
+            if self._write is None:
+                return len(data)
+            self._buffer += data
+            step = GKEEnvironment._STDIN_CHUNK_BYTES
+            while len(self._buffer) >= step:
+                self._write(bytes(self._buffer[:step]))
+                del self._buffer[:step]
+            return len(data)
+
+        def flush(self) -> None:
+            if self._write is not None and self._buffer:
+                self._write(bytes(self._buffer))
+                self._buffer.clear()
+
+    # Lines GNU tar prints about the target directory itself (`.`) when a non-root user extracts
+    # into a directory it does not own. harbor's `pack_dir` starts the archive with `.`, so after
+    # extracting every file tar fails to set that directory's time and mode and exits 2.
+    _ROOT_DIR_METADATA_ERRORS = (
+        "tar: .: Cannot utime: Operation not permitted",
+        "tar: .: Cannot change mode to ",
+    )
+    _TAR_FAILURE_SUMMARY = "tar: Exiting with failure status due to previous errors"
+
+    @staticmethod
+    def _only_root_dir_metadata_failed(code, stderr: str) -> bool:
+        """Whether tar exited 2 only because it could not set the target directory's time and mode.
+
+        True only when every stderr line is one of those errors or the final summary line. Files
+        that failed to extract add other lines such as `Cannot mkdir` or `Cannot open`. If the
+        wording differs by version or locale this is false and the upload stays failed.
+        """
+        lines = [line for line in stderr.splitlines() if line.strip()]
+        errors = [
+            line
+            for line in lines
+            if line.startswith(GKEEnvironment._ROOT_DIR_METADATA_ERRORS)
+            and line.endswith(": Operation not permitted")
+        ]
+        return (
+            code == 2
+            and bool(errors)
+            and all(
+                line in errors or line == GKEEnvironment._TAR_FAILURE_SUMMARY for line in lines
+            )
+        )
+
+    @staticmethod
+    def _tar_extract_command(size: int, target_dir: str) -> list[str]:
+        """A command that cuts stdin at `size` bytes so tar extracts the archive and exits.
+
+        busybox tar keeps waiting for stdin to close after the end-of-archive marker. The
+        kubernetes client's `close_channel`, which closes only stdin, works only when the v5
+        channel protocol is negotiated, so it would depend on the cluster version. When
+        `head -c` exits after the given length, tar gets EOF on any version. The exit code is
+        tar's, the last command in the pipe.
+        """
+        return ["sh", "-c", f"head -c {size} | tar xf - -C {shlex.quote(target_dir)}"]
+
+    @staticmethod
+    def _write_tar_and_wait(resp, data, pod_name: str, target_dir: str) -> None:
+        """Send the tar (bytes or `_DirTar`) and return once extraction in the pod exits 0.
+
+        Upstream waits one second without checking the exit code, so a slow extraction let the
+        caller run its next command before the files existed. The wait can take tens of seconds,
+        so callers run this in a worker thread; on the event loop it would stall every other trial
+        in the job.
+
+        A stream that closes without an exit status also counts as failure, since there is no way
+        to tell whether extraction finished. When tar only failed to set the target directory's
+        time and mode, it just warns (`_only_root_dir_metadata_failed`): upstream treated that as
+        success and every file is extracted.
+        """
+        try:
+            try:
+                if isinstance(data, GKEEnvironment._DirTar):
+                    data.send(resp.write_stdin)
+                else:
+                    # `WSClient.write_channel` sends a binary frame only when `type(data) == bytes`.
+                    step = GKEEnvironment._STDIN_CHUNK_BYTES
+                    for start in range(0, len(data), step):
+                        resp.write_stdin(data[start : start + step])
+            except Exception as e:
+                raise RuntimeError(f"Failed to write tar data to pod {pod_name}: {e}")
+            resp.run_forever(timeout=GKEEnvironment._TAR_EXTRACT_TIMEOUT_SEC)
+            if resp.is_open():
+                raise RuntimeError(
+                    f"tar into {target_dir} on pod {pod_name} did not finish within "
+                    f"{GKEEnvironment._TAR_EXTRACT_TIMEOUT_SEC}s"
+                )
+            try:
+                code = resp.returncode
+            except Exception:
+                code = None
+            stderr = resp.read_stderr()
+        finally:
+            resp.close()
+        if code != 0 and GKEEnvironment._only_root_dir_metadata_failed(code, stderr):
+            logger.warning(
+                f"tar into {target_dir} on pod {pod_name} could not set the time or mode of "
+                f"the target directory itself; treating the upload as done: {stderr.strip()}"
+            )
+        elif code != 0:
+            raise RuntimeError(
+                f"tar into {target_dir} on pod {pod_name} exited with "
+                f"{'no status' if code is None else code}: {stderr}"
+            )

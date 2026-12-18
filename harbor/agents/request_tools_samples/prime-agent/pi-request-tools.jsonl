@@ -1,0 +1,15 @@
+{"session":"01a1979d-05d2-77ea-9a6d-3ec9214fddb6","timestamp":1793545013191,"tools":["ipython"],"definitions":[{"type":"function","function":{"name":"ipython","description":"Execute Python code in a persistent Python REPL. Top-level `await` is supported. Variables, imports, and loaded data persist across calls, and are revived on a best-effort basis when a session is resumed (objects that cannot be serialized are dropped and reported). Run shell commands with `bash('cmd')` / `await bash('cmd')`. Project imports, tests, scripts, CLIs, and dependency checks should run through the target project's own environment.","parameters":{"type":"object","required":["code"],"properties":{"code":{"type":"string","description":"Python code to execute in the persistent Python REPL. Use the target project's own environment for project imports, tests, scripts, CLIs, and dependency checks instead of direct kernel imports."}}},"strict":false}}]}
+{"session":"01a1979d-05d2-77ea-9a6d-3ec9214fddb6","timestamp":1793545018828,"tools":["ipython"]}
+{"session":"01a1979d-1dd0-7445-a3b4-7467837d1f2d","timestamp":1793545018903,"tools":["ipython"],"definitions":[{"type":"function","function":{"name":"ipython","description":"Execute Python code in a persistent Python REPL. Top-level `await` is supported. Variables, imports, and loaded data persist across calls, and are revived on a best-effort basis when a session is resumed (objects that cannot be serialized are dropped and reported). Run shell commands with `bash('cmd')` / `await bash('cmd')`. Project imports, tests, scripts, CLIs, and dependency checks should run through the target project's own environment.","parameters":{"type":"object","required":["code"],"properties":{"code":{"type":"string","description":"Python code to execute in the persistent Python REPL. Use the target project's own environment for project imports, tests, scripts, CLIs, and dependency checks instead of direct kernel imports."}}},"strict":false}}]}
+{"session":"01a1979d-1dd0-7445-a3b4-7467837d1f2d","timestamp":1793545023398,"tools":["ipython"]}
+{"session":"01a1979d-1dd0-7445-a3b4-7467837d1f2d","timestamp":1793545024010,"tools":["ipython"]}
+{"session":"01a1979d-1dd0-7445-a3b4-7467837d1f2d","timestamp":1793545024522,"tools":["ipython"]}
+{"session":"01a1979d-1dd0-7445-a3b4-7467837d1f2d","timestamp":1793545025069,"tools":["ipython"]}
+{"session":"01a1979d-1dd0-7445-a3b4-7467837d1f2d","timestamp":1793545025660,"tools":["ipython"]}
+{"session":"01a1979d-1dd0-7445-a3b4-7467837d1f2d","timestamp":1793545026001,"tools":["ipython"]}
+{"session":"01a1979d-1dd0-7445-a3b4-7467837d1f2d","timestamp":1793545026315,"tools":["ipython"]}
+{"session":"01a1979d-1dd0-7445-a3b4-7467837d1f2d","timestamp":1793545026817,"tools":["ipython"]}
+{"session":"01a1979d-1dd0-7445-a3b4-7467837d1f2d","timestamp":1793545027163,"tools":["ipython"]}
+{"session":"01a1979d-05d2-77ea-9a6d-3ec9214fddb6","timestamp":1793545027758,"tools":["ipython"]}
+{"session":"01a1979d-05d2-77ea-9a6d-3ec9214fddb6","timestamp":1793545028489,"tools":["ipython"]}
+{"session":"01a1979d-05d2-77ea-9a6d-3ec9214fddb6","timestamp":1793545029093,"tools":["ipython"]}

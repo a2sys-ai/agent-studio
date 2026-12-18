@@ -1,0 +1,13 @@
+{
+  "page": {
+    "cycleLabel": "Cycle steps",
+    "description": "How to use Agent Studio for the first time and how to check run results.",
+    "stepsLabel": "Steps",
+    "toc": "Contents",
+    "tocLabel": "Guide contents"
+  },
+  "video": {
+    "openOnYouTube": "Open on YouTube",
+    "play": "Play: {{title}}"
+  }
+}

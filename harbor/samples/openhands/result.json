@@ -1,0 +1,129 @@
+{
+ "id": "39d43d86-c069-4606-899e-2675b62829f3",
+ "task_name": "break-filter-js-from-html",
+ "trial_name": "break-filter-js-from-html__k6L2scM",
+ "trial_uri": "<84자 a7e6001b33045490>",
+ "task_id": {
+  "git_url": "<55자 e7600da6aee8f77f>",
+  "git_commit_id": "69671fbaac6d67a7ef0dfec016cc38a64ef7a77c",
+  "path": "break-filter-js-from-html"
+ },
+ "source": "terminal-bench",
+ "task_checksum": "<64자 87859c250dea0d44>",
+ "config": {
+  "task": {
+   "path": "break-filter-js-from-html",
+   "git_url": "<55자 e7600da6aee8f77f>",
+   "git_commit_id": "69671fbaac6d67a7ef0dfec016cc38a64ef7a77c",
+   "name": null,
+   "ref": null,
+   "overwrite": false,
+   "download_dir": null,
+   "source": "terminal-bench"
+  },
+  "trial_name": "break-filter-js-from-html__k6L2scM",
+  "trials_dir": "<42자 965a5dc8c907bb8f>",
+  "install_only": false,
+  "timeout_multiplier": 1.0,
+  "agent_timeout_multiplier": null,
+  "verifier_timeout_multiplier": null,
+  "agent_setup_timeout_multiplier": null,
+  "environment_build_timeout_multiplier": null,
+  "agent": {
+   "name": "openhands",
+   "import_path": null,
+   "model_name": "openrouter/upstage/solar-pro4",
+   "n_concurrent": null,
+   "concurrency_group": null,
+   "skills": [],
+   "override_timeout_sec": null,
+   "override_setup_timeout_sec": null,
+   "max_timeout_sec": null,
+   "resume_trajectory": false,
+   "load_trajectory": null,
+   "extra_allowed_hosts": [],
+   "kwargs": {
+    "version": "1.6.0"
+   },
+   "env": {
+    "OPENROUTER_API_KEY": "${OPENROUTER_API_KEY}"
+   },
+   "mcp_servers": []
+  },
+  "environment": {
+   "type": "gke",
+   "import_path": null,
+   "force_build": false,
+   "delete": true,
+   "cpu_enforcement_policy": "auto",
+   "memory_enforcement_policy": "auto",
+   "override_cpus": null,
+   "override_memory_mb": null,
+   "override_storage_mb": null,
+   "override_gpus": null,
+   "override_tpu": null,
+   "mounts": null,
+   "extra_docker_compose": [],
+   "kwargs": {
+    "project_id": "example-project",
+    "cluster_name": "devops-dev",
+    "region": "asia-northeast3",
+    "namespace": "bench",
+    "registry_location": "asia-northeast3",
+    "registry_name": "agent-studio-tasks"
+   },
+   "extra_allowed_hosts": []
+  },
+  "verifier": {
+   "override_timeout_sec": null,
+   "max_timeout_sec": null,
+   "disable": false
+  },
+  "artifacts": [],
+  "extra_instruction_paths": [],
+  "job_id": "2df6ed42-cbb2-4d7b-be7b-d427be473c78",
+  "source_trial": null
+ },
+ "agent_info": {
+  "name": "openhands",
+  "version": "1.6.0",
+  "model_info": {
+   "name": "upstage/solar-pro4",
+   "provider": "openrouter"
+  }
+ },
+ "agent_result": {
+  "n_input_tokens": 1265224,
+  "n_cache_tokens": 911744,
+  "n_output_tokens": 19052,
+  "cost_usd": 0.05508331199999998,
+  "rollout_details": null,
+  "metadata": null
+ },
+ "verifier_result": {
+  "rewards": {
+   "reward": 0.0
+  }
+ },
+ "verifier_environment_mode": "shared",
+ "exception_info": null,
+ "started_at": "2026-09-28T05:39:02.541440Z",
+ "finished_at": "2026-09-28T05:48:40.210176Z",
+ "environment_setup": {
+  "started_at": "2026-09-28T05:39:02.758968Z",
+  "finished_at": "2026-09-28T05:39:08.059345Z"
+ },
+ "agent_setup": {
+  "started_at": "2026-09-28T05:39:08.059420Z",
+  "finished_at": "2026-09-28T05:40:29.918539Z"
+ },
+ "agent_execution": {
+  "started_at": "2026-09-28T05:40:29.918972Z",
+  "finished_at": "2026-09-28T05:48:15.193736Z"
+ },
+ "verifier": {
+  "started_at": "2026-09-28T05:48:18.967809Z",
+  "finished_at": "2026-09-28T05:48:39.060340Z"
+ },
+ "step_results": null
+}

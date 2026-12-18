@@ -1,0 +1,29 @@
+# gitleaks settings for the `secrets` CI job: the default rules, plus the values below that
+# look like keys but are not. Each entry says why its value is safe to keep in the history.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Fake GitHub token that the Compose and Helm tests pass in to check where it lands."
+regexes = ['''^ghp_test0123456789$''']
+
+[[allowlists]]
+description = "Fixed session secret of the Helm chart test (deploy/helm/test-chart.sh)."
+regexes = ['''^0123456789abcdef0123456789abcdef-given$''']
+
+[[allowlists]]
+description = "Fernet key the backend unit tests share; it encrypts only test data."
+regexes = ['''^2pYv5-QJPWDPunJq-zK_wWv7b6VwOE5ihjezWOOpPOw=$''']
+
+[[allowlists]]
+description = "Made-up provider keys of backend/tests/unit/api/test_global_api_keys.py."
+regexes = ['''^sk-global-secret-[A-Za-z0-9]+$''']
+
+[[allowlists]]
+description = "harbor 0.25.0's publishable registry key, public in harbor/auth/constants.py on PyPI."
+regexes = ['''^sb_publishable_Z-vuQbpvpG-PStjbh4yE0Q_e-d3MTIH$''']
+
+[[allowlists]]
+description = "An environment variable named in a comment of harbor/test_entrypoint.sh, not a credential."
+regexes = ['''^HARBOR_ENVIRONMENT=kubernetes$''']

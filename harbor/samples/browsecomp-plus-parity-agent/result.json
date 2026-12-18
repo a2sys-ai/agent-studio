@@ -1,0 +1,144 @@
+{
+ "id": "f46fd70a-8365-4fd6-80c6-0dab6beba6f0",
+ "task_name": "texttron/browsecomp-plus__0652",
+ "trial_name": "browsecomp-plus__0652__8mTDZMf",
+ "trial_uri": "<104자 41395a862dfd3911>",
+ "task_id": {
+  "path": "<46자 2ca83bb9e135f47b>"
+ },
+ "source": "browsecomp-plus",
+ "task_checksum": "<64자 13241d3ab3d5516b>",
+ "config": {
+  "task": {
+   "path": "<46자 2ca83bb9e135f47b>",
+   "git_url": null,
+   "git_commit_id": null,
+   "name": null,
+   "ref": null,
+   "overwrite": false,
+   "download_dir": null,
+   "source": "browsecomp-plus"
+  },
+  "trial_name": "browsecomp-plus__0652__8mTDZMf",
+  "trials_dir": "<66자 84234a299c96ba8d>",
+  "install_only": false,
+  "timeout_multiplier": 1.0,
+  "agent_timeout_multiplier": 3.0,
+  "verifier_timeout_multiplier": null,
+  "agent_setup_timeout_multiplier": null,
+  "environment_build_timeout_multiplier": null,
+  "agent": {
+   "name": "<48자 d6834afa829a1b5a>",
+   "import_path": null,
+   "model_name": "litellm_proxy/example/glm-5.3-flash",
+   "base_url": null,
+   "model_api_key_name": null,
+   "model_api_format": null,
+   "skip_model_parsing": false,
+   "n_concurrent": null,
+   "concurrency_group": null,
+   "skills": [],
+   "override_timeout_sec": null,
+   "override_setup_timeout_sec": null,
+   "max_timeout_sec": null,
+   "resume_trajectory": false,
+   "load_trajectory": null,
+   "extra_allowed_hosts": [
+    "litellm.internal.example.com"
+   ],
+   "kwargs": {},
+   "env": {
+    "OPENAI_API_KEY": "${BCP_KEY}",
+    "OPENAI_BASE_URL": "https://litellm.internal.example.com/v1"
+   },
+   "mcp_servers": []
+  },
+  "user_agent": null,
+  "environment": {
+   "type": "docker",
+   "import_path": null,
+   "force_build": false,
+   "delete": true,
+   "stream": false,
+   "cpu_enforcement_policy": "auto",
+   "memory_enforcement_policy": "auto",
+   "override_cpus": null,
+   "override_memory_mb": null,
+   "override_storage_mb": null,
+   "override_gpus": null,
+   "override_tpu": null,
+   "mounts": null,
+   "extra_docker_compose": [],
+   "kwargs": {},
+   "extra_allowed_hosts": []
+  },
+  "verifier": {
+   "override_timeout_sec": null,
+   "max_timeout_sec": null,
+   "env": {
+    "OPENAI_API_KEY": "${BCP_KEY}",
+    "OPENAI_BASE_URL": "https://litellm.internal.example.com/v1",
+    "MODEL_NAME": "example/glm-5.3-flash"
+   },
+   "disable": false
+  },
+  "artifacts": [],
+  "extra_instruction_paths": [],
+  "extra_instructions": [],
+  "job_id": "dde7bffb-6e40-464c-a582-4eb1e9d9c061",
+  "source_trial": null
+ },
+ "agent_info": {
+  "name": "browsecomp-plus-parity-agent",
+  "version": "04694903",
+  "model_info": {
+   "name": "example/glm-5.3-flash",
+   "provider": "openai"
+  }
+ },
+ "agent_result": {
+  "n_input_tokens": 1315823,
+  "n_cache_tokens": 1178880,
+  "n_output_tokens": 9705,
+  "cost_usd": null,
+  "model_usage": {
+   "litellm_proxy/example/glm-5.3-flash": {
+    "n_input_tokens": 1315823,
+    "n_cache_tokens": 1178880,
+    "n_output_tokens": 9705,
+    "cost_usd": null
+   }
+  },
+  "rollout_details": null,
+  "metadata": null
+ },
+ "verifier_result": {
+  "rewards": {
+   "reward": 1,
+   "retrieval_recall": 1.0,
+   "search_calls": 42,
+   "confidence": 90.0
+  }
+ },
+ "verifier_environment_mode": "separate",
+ "exception_info": null,
+ "started_at": "2026-11-18T02:47:14.013375Z",
+ "finished_at": "2026-11-18T02:51:17.821940Z",
+ "environment_setup": {
+  "started_at": "2026-11-18T02:47:14.076573Z",
+  "finished_at": "2026-11-18T02:47:16.850633Z"
+ },
+ "agent_setup": {
+  "started_at": "2026-11-18T02:47:16.850730Z",
+  "finished_at": "2026-11-18T02:47:17.322011Z"
+ },
+ "agent_execution": {
+  "started_at": "2026-11-18T02:47:17.322291Z",
+  "finished_at": "2026-11-18T02:50:41.859274Z"
+ },
+ "verifier": {
+  "started_at": "2026-11-18T02:50:58.202105Z",
+  "finished_at": "2026-11-18T02:51:17.821915Z"
+ },
+ "step_results": null
+}

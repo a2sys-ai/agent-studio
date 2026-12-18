@@ -1,0 +1,19 @@
+    async def _tar_upload_dir(self, source_dir: Path, target_dir: str) -> None:
+        """Stream a directory tree into the dind container via tar."""
+        env = self._env
+        await env._ensure_client()
+        await env._wait_for_container_exec_ready()
+
+        source_dir = Path(source_dir)
+        if not source_dir.is_dir():
+            env.logger.warning(f"No files to upload from {source_dir}")
+            return
+
+        # Pack the whole tree (preserves permissions, symlinks, and empty
+        # directories) instead of adding regular files one by one.
+        # Patched: the tar is never held in memory. The size is counted first, packing happens
+        # while sending.
+        tar = GKEEnvironment._DirTar(source_dir)
+
+        await self._pod_exec(f"mkdir -p {shlex.quote(target_dir)}")
+        await self._tar_extract_to_pod(tar, target_dir)

@@ -1,0 +1,139 @@
+{{- /* The password is hashed with the session secret as salt: the annotation is readable by anyone
+who can read the pod, and a bare hash of a human-chosen password can be guessed offline. */}}
+{{- $adminDigest := "" }}
+{{- if include "agent-studio.initialAdminPassword" . }}
+{{- $salt := get (include "agent-studio.secretData" . | fromYaml) "SESSION_SECRET" }}
+{{- $adminDigest = printf "%s|%s|%s" $salt (include "agent-studio.initialAdminEmail" .) (include "agent-studio.initialAdminPassword" .) | sha256sum }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "agent-studio.fullname" . }}
+  labels:
+    {{- include "agent-studio.labels" . | nindent 4 }}
+    {{- include "agent-studio.selectorLabels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "agent-studio.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        # Restart the server when a value that feeds the Secrets changes. Generated keys
+        # never change after the first install, so only the given values count. The password
+        # digest is salted with the Secret's own session secret, so it holds across upgrades.
+        # The server reads environment variables only when it starts, so without a restart
+        # a replaced or removed GitHub token would stay in use.
+        checksum/secret: {{ list (pick .Values "auth" "google" "github" "externalDatabase" "postgresql") $adminDigest | toJson | sha256sum }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "agent-studio.labels" . | nindent 8 }}
+        {{- include "agent-studio.selectorLabels" . | nindent 8 }}
+    spec:
+      {{- if include "agent-studio.runs.enabled" . }}
+      # The server creates runner Jobs and reads their pods through the Kubernetes API.
+      serviceAccountName: {{ include "agent-studio.serverServiceAccountName" . }}
+      # The API server copies serviceAccountName into this deprecated alias and restores it
+      # from the alias when only the name is removed. Naming both here lets an upgrade that
+      # turns Runs off remove both, so the server does not stay on a deleted ServiceAccount.
+      serviceAccount: {{ include "agent-studio.serverServiceAccountName" . }}
+      automountServiceAccountToken: true
+      {{- else }}
+      # Without Runs the server does not call the Kubernetes API.
+      automountServiceAccountToken: false
+      {{- end }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        # The image's user `studio`. A numeric ID lets the kubelet check runAsNonRoot.
+        runAsUser: 10001
+        runAsGroup: 10001
+        runAsNonRoot: true
+      initContainers:
+        {{- if include "agent-studio.postgresql.enabled" . }}
+        # The bundled PostgreSQL starts together with the server. Wait for it so the
+        # migration does not fail and back off on the first install.
+        - name: wait-for-postgresql
+          image: "{{ .Values.postgresql.image.repository }}:{{ .Values.postgresql.image.tag }}"
+          imagePullPolicy: {{ .Values.postgresql.image.pullPolicy }}
+          command:
+            - sh
+            - -c
+            - |
+              until pg_isready -q -h "$PGHOST" -p 5432 -U "$PGUSER" -d "$PGDATABASE"; do
+                echo "waiting for $PGHOST"
+                sleep 2
+              done
+          env:
+            - name: PGHOST
+              value: {{ include "agent-studio.postgresql.fullname" . }}
+            - name: PGUSER
+              value: {{ .Values.postgresql.auth.username | quote }}
+            - name: PGDATABASE
+              value: {{ .Values.postgresql.auth.database | quote }}
+        {{- end }}
+        # Builds or upgrades the schema before the server starts. The server does not
+        # create tables in PostgreSQL itself, so without this the first request fails.
+        - name: migrate
+          image: {{ include "agent-studio.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["alembic", "-c", "/app/backend/alembic.ini", "upgrade", "head"]
+          {{- include "agent-studio.serverEnv" . | nindent 10 }}
+          {{- with .Values.migration.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      containers:
+        - name: server
+          image: {{ include "agent-studio.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8000
+          {{- include "agent-studio.serverEnv" . | nindent 10 }}
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- if include "agent-studio.runs.enabled" . }}
+          # At the same path as in the runner pods, so the file:// addresses the runners write
+          # to are the ones the server reads. The server only reads them.
+          volumeMounts:
+            - name: runs
+              mountPath: {{ include "agent-studio.runs.mountPath" . | quote }}
+              readOnly: true
+          {{- end }}
+      {{- if include "agent-studio.runs.enabled" . }}
+      volumes:
+        - name: runs
+          persistentVolumeClaim:
+            claimName: {{ include "agent-studio.runs.claimName" . }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

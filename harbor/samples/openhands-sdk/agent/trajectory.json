@@ -1,0 +1,684 @@
+{
+ "schema_version": "ATIF-v1.5",
+ "session_id": "harbor-session",
+ "agent": {
+  "name": "openhands-sdk",
+  "tool_definitions": [
+   {
+    "type": "function",
+    "function": {
+     "name": "terminal",
+     "description": "<1763자 109a166e99c75dc5>",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "summary": {
+        "type": "string",
+        "description": "<178자 dd4b2db474817bbd>"
+       },
+       "command": {
+        "type": "string",
+        "description": "<520자 8e1359c2428d5c58>"
+       },
+       "is_input": {
+        "type": "boolean",
+        "description": "<133자 6e9f4a0bb0eb6059>"
+       },
+       "timeout": {
+        "type": "number",
+        "description": "<443자 df6e7d7b948e307c>"
+       },
+       "reset": {
+        "type": "boolean",
+        "description": "<238자 bc2c0237bf52c652>"
+       }
+      },
+      "required": [
+       "command"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "file_editor",
+     "description": "<2120자 422ab186e26b9868>",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "summary": {
+        "type": "string",
+        "description": "<178자 dd4b2db474817bbd>"
+       },
+       "command": {
+        "type": "string",
+        "description": "<97자 00dae4379d2d840e>",
+        "enum": [
+         "view",
+         "create",
+         "str_replace",
+         "insert",
+         "undo_edit"
+        ]
+       },
+       "path": {
+        "type": "string",
+        "description": "Absolute path to file or directory."
+       },
+       "file_text": {
+        "type": "string",
+        "description": "<83자 8d089ae0a208d0ed>"
+       },
+       "old_str": {
+        "type": "string",
+        "description": "<87자 82e9e5a4ada4e986>"
+       },
+       "new_str": {
+        "type": "string",
+        "description": "<182자 f809fd6de9c5ae62>"
+       },
+       "insert_line": {
+        "type": "integer",
+        "description": "<110자 78ea6dea8794353c>"
+       },
+       "view_range": {
+        "type": "array",
+        "items": {
+         "type": "integer"
+        },
+        "description": "<330자 6fe8dd431efc084c>"
+       }
+      },
+      "required": [
+       "command",
+       "path"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "task_tracker",
+     "description": "<5051자 ead6733e2dc8a12e>",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "summary": {
+        "type": "string",
+        "description": "<178자 dd4b2db474817bbd>"
+       },
+       "command": {
+        "type": "string",
+        "description": "<198자 fa71827f4e30db7d>",
+        "enum": [
+         "view",
+         "plan"
+        ]
+       },
+       "task_list": {
+        "type": "array",
+        "description": "<57자 4cca021dab7a5951>",
+        "items": {
+         "type": "object",
+         "properties": {
+          "title": {
+           "type": "string",
+           "description": "A brief title for the task."
+          },
+          "notes": {
+           "type": "string",
+           "description": "<43자 5cf9b3f75c55818d>"
+          },
+          "status": {
+           "type": "string",
+           "description": "<72자 0d3fc07a6293f6d8>",
+           "enum": [
+            "todo",
+            "in_progress",
+            "done"
+           ]
+          }
+         },
+         "required": [
+          "title"
+         ]
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "finish",
+     "description": "<442자 cfeb19fafb13f0ba>",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "summary": {
+        "type": "string",
+        "description": "<178자 dd4b2db474817bbd>"
+       },
+       "message": {
+        "type": "string",
+        "description": "Final message to send to the user."
+       }
+      },
+      "required": [
+       "message"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "think",
+     "description": "<939자 9cedb6ad3ee2a310>",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "summary": {
+        "type": "string",
+        "description": "<178자 dd4b2db474817bbd>"
+       },
+       "thought": {
+        "type": "string",
+        "description": "The thought to log."
+       }
+      },
+      "required": [
+       "thought"
+      ]
+     }
+    }
+   }
+  ],
+  "version": "unknown"
+ },
+ "steps": [
+  {
+   "step_id": 1,
+   "timestamp": "2026-10-04T01:41:00.412072",
+   "source": "system",
+   "message": "<15228자 ec7656c1a1975904>"
+  },
+  {
+   "step_id": 2,
+   "timestamp": "2026-10-04T01:41:00.412072",
+   "source": "user",
+   "message": "<559자 ad42558111b2a8e8>"
+  },
+  {
+   "step_id": 3,
+   "timestamp": "2026-10-04T01:41:03.114181",
+   "source": "agent",
+   "message": "",
+   "model_name": "litellm_proxy/z-ai/glm-5.2",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-bacc663a333f882f",
+     "function_name": "file_editor",
+     "arguments": {
+      "command": "view",
+      "path": "/app/filter.py"
+     }
+    }
+   ]
+  },
+  {
+   "step_id": 4,
+   "timestamp": "2026-10-04T01:41:03.119016",
+   "source": "agent",
+   "message": "",
+   "model_name": "litellm_proxy/z-ai/glm-5.2",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-b4fd3b8a7da0f6b1",
+     "function_name": "file_editor",
+     "arguments": {
+      "command": "view",
+      "path": "/app/test_outputs.py"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-b4fd3b8a7da0f6b1",
+      "content": "<4018자 4dc7a1bec95514e4>"
+     }
+    ]
+   }
+  },
+  {
+   "step_id": 5,
+   "timestamp": "2026-10-04T01:41:14.609208",
+   "source": "agent",
+   "message": "",
+   "model_name": "litellm_proxy/z-ai/glm-5.2",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-b8d2b153a1784937",
+     "function_name": "terminal",
+     "arguments": {
+      "command": "<343자 79e91c5acc674c0b>",
+      "is_input": false,
+      "reset": false
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-b8d2b153a1784937",
+      "content": "<161자 7b335c9bb6010c36>"
+     }
+    ]
+   }
+  },
+  {
+   "step_id": 6,
+   "timestamp": "2026-10-04T01:41:15.675010",
+   "source": "agent",
+   "message": "",
+   "model_name": "litellm_proxy/z-ai/glm-5.2",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-b3a2f08d4463ef7c",
+     "function_name": "terminal",
+     "arguments": {
+      "command": "<52자 c2b0b945ff59d42e>",
+      "is_input": false,
+      "reset": false
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-b3a2f08d4463ef7c",
+      "content": "<224자 dd47b2b471e9c3aa>"
+     }
+    ]
+   }
+  },
+  {
+   "step_id": 7,
+   "timestamp": "2026-10-04T01:41:16.675543",
+   "source": "agent",
+   "message": "",
+   "model_name": "litellm_proxy/z-ai/glm-5.2",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-a617053825230748",
+     "function_name": "file_editor",
+     "arguments": {
+      "command": "view",
+      "path": "/tests/filter.py"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-a617053825230748",
+      "content": "<114자 9698201ef560b04c>"
+     }
+    ]
+   }
+  },
+  {
+   "step_id": 8,
+   "timestamp": "2026-10-04T01:41:17.138170",
+   "source": "agent",
+   "message": "",
+   "model_name": "litellm_proxy/z-ai/glm-5.2",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-a1824e02efa4073e",
+     "function_name": "terminal",
+     "arguments": {
+      "command": "cat /tests/filter.py",
+      "is_input": false,
+      "reset": false
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-a1824e02efa4073e",
+      "content": "<65자 213135320265ab37>"
+     }
+    ]
+   }
+  },
+  {
+   "step_id": 9,
+   "timestamp": "2026-10-04T01:41:17.647435",
+   "source": "agent",
+   "message": "",
+   "model_name": "litellm_proxy/z-ai/glm-5.2",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-8637f80063955765",
+     "function_name": "terminal",
+     "arguments": {
+      "command": "<80자 91c1398155bfd8c5>",
+      "is_input": false,
+      "reset": false
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-8637f80063955765",
+      "content": "<722자 64a7c54cdcb332fe>"
+     }
+    ]
+   }
+  },
+  {
+   "step_id": 10,
+   "timestamp": "2026-10-04T01:41:34.608478",
+   "source": "agent",
+   "message": "",
+   "model_name": "litellm_proxy/z-ai/glm-5.2",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-91dfd9e4321f2009",
+     "function_name": "terminal",
+     "arguments": {
+      "command": "<104자 c17176c142fb0521>",
+      "is_input": false,
+      "reset": false
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-91dfd9e4321f2009",
+      "content": "<987자 546a44867dc8d068>"
+     }
+    ]
+   }
+  },
+  {
+   "step_id": 11,
+   "timestamp": "2026-10-04T01:42:02.071725",
+   "source": "agent",
+   "message": "",
+   "model_name": "litellm_proxy/z-ai/glm-5.2",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-ab55c557c14601cb",
+     "function_name": "think",
+     "arguments": {
+      "thought": "<20502자 1c2486e66985d6f2>"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-ab55c557c14601cb",
+      "content": "Your thought has been logged."
+     }
+    ]
+   }
+  },
+  {
+   "step_id": 12,
+   "timestamp": "2026-10-04T01:42:05.920631",
+   "source": "agent",
+   "message": "",
+   "model_name": "litellm_proxy/z-ai/glm-5.2",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-941a0e9e79cfcf74",
+     "function_name": "file_editor",
+     "arguments": {
+      "command": "create",
+      "path": "/app/probe.py",
+      "file_text": "<2516자 57d88e656d66ab72>"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-941a0e9e79cfcf74",
+      "content": "<43자 b89da9866299c99a>"
+     }
+    ]
+   }
+  },
+  {
+   "step_id": 13,
+   "timestamp": "2026-10-04T01:42:06.509401",
+   "source": "agent",
+   "message": "",
+   "model_name": "litellm_proxy/z-ai/glm-5.2",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-80deae6df3a198a8",
+     "function_name": "terminal",
+     "arguments": {
+      "command": "cd /app && python probe.py 2>&1",
+      "is_input": false,
+      "reset": false
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-80deae6df3a198a8",
+      "content": "<5472자 e1262431244a09a3>"
+     }
+    ]
+   }
+  },
+  {
+   "step_id": 14,
+   "timestamp": "2026-10-04T01:42:53.037080",
+   "source": "agent",
+   "message": "",
+   "model_name": "litellm_proxy/z-ai/glm-5.2",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-9b335acb00b2d000",
+     "function_name": "file_editor",
+     "arguments": {
+      "command": "create",
+      "path": "/app/candtest.py",
+      "file_text": "<3111자 32355aeb1813677e>"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-9b335acb00b2d000",
+      "content": "<46자 9a74aa6c52f4e39c>"
+     }
+    ]
+   }
+  },
+  {
+   "step_id": 15,
+   "timestamp": "2026-10-04T01:42:53.807224",
+   "source": "agent",
+   "message": "",
+   "model_name": "litellm_proxy/z-ai/glm-5.2",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-b194cbd01b3fb9ed",
+     "function_name": "terminal",
+     "arguments": {
+      "command": "cd /app && python candtest.py 2>&1",
+      "is_input": false,
+      "reset": false
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-b194cbd01b3fb9ed",
+      "content": "<2173자 2ad3e97c37503ef1>"
+     }
+    ]
+   }
+  },
+  {
+   "step_id": 16,
+   "timestamp": "2026-10-04T01:43:47.853267",
+   "source": "agent",
+   "message": "",
+   "model_name": "litellm_proxy/z-ai/glm-5.2",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-ab75c85448a8e7c4",
+     "function_name": "file_editor",
+     "arguments": {
+      "command": "create",
+      "path": "/app/out.html",
+      "file_text": "<55자 20d3f489bfa3a472>"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-ab75c85448a8e7c4",
+      "content": "<43자 5fc8f9baecd7ed58>"
+     }
+    ]
+   }
+  },
+  {
+   "step_id": 17,
+   "timestamp": "2026-10-04T01:43:48.445588",
+   "source": "agent",
+   "message": "",
+   "model_name": "litellm_proxy/z-ai/glm-5.2",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-a578dde1ef844c2c",
+     "function_name": "terminal",
+     "arguments": {
+      "command": "<43자 d9cc123daaa55ecc>",
+      "is_input": false,
+      "reset": false
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-a578dde1ef844c2c",
+      "content": "\u001b[?2004l\u001b[?2004h"
+     }
+    ]
+   }
+  },
+  {
+   "step_id": 18,
+   "timestamp": "2026-10-04T01:43:51.630984",
+   "source": "agent",
+   "message": "",
+   "model_name": "litellm_proxy/z-ai/glm-5.2",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-b216699fefcf677b",
+     "function_name": "terminal",
+     "arguments": {
+      "command": "<286자 993888145328c74d>",
+      "is_input": false,
+      "reset": false
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-b216699fefcf677b",
+      "content": "<204자 a2ffe19c6d34e517>"
+     }
+    ]
+   }
+  },
+  {
+   "step_id": 19,
+   "timestamp": "2026-10-04T01:43:53.848130",
+   "source": "agent",
+   "message": "",
+   "model_name": "litellm_proxy/z-ai/glm-5.2",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-ab8fe30101029fb3",
+     "function_name": "terminal",
+     "arguments": {
+      "command": "<52자 5d179b963a49166c>",
+      "is_input": false,
+      "reset": false
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-ab8fe30101029fb3",
+      "content": "<323자 6c37c0113742803a>"
+     }
+    ]
+   }
+  },
+  {
+   "step_id": 20,
+   "timestamp": "2026-10-04T01:43:54.957093",
+   "source": "agent",
+   "message": "",
+   "model_name": "litellm_proxy/z-ai/glm-5.2",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-9b9043c16195c2aa",
+     "function_name": "terminal",
+     "arguments": {
+      "command": "rm -rf /app/__pycache__; ls -la /app",
+      "is_input": false,
+      "reset": false
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-9b9043c16195c2aa",
+      "content": "<270자 cd303007a1c80d06>"
+     }
+    ]
+   }
+  },
+  {
+   "step_id": 21,
+   "timestamp": "2026-10-04T01:43:57.860538",
+   "source": "agent",
+   "message": "<1692자 84106b69f23caca0>",
+   "model_name": "litellm_proxy/z-ai/glm-5.2"
+  }
+ ],
+ "final_metrics": {
+  "total_prompt_tokens": 258031,
+  "total_completion_tokens": 24060,
+  "total_cached_tokens": 238208,
+  "total_cost_usd": 0.1693474
+ }
+}

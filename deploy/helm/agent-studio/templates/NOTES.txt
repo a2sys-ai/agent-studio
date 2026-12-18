@@ -1,0 +1,39 @@
+Agent Studio {{ .Chart.AppVersion }} is installed as release {{ .Release.Name }} in namespace {{ .Release.Namespace }}.
+
+{{- $missing := list }}
+{{- if not .Values.publicBaseUrl }}{{ $missing = append $missing "publicBaseUrl" }}{{ end }}
+{{- if $missing }}
+
+WARNING: {{ join ", " $missing }} {{ if eq (len $missing) 1 }}is{{ else }}are{{ end }} empty.
+The server refuses to start without {{ if eq (len $missing) 1 }}it{{ else }}them{{ end }}. Set {{ if eq (len $missing) 1 }}it{{ else }}them{{ end }} in your values file and run helm upgrade.
+{{- end }}
+
+{{- if and (.Values.google.clientId | default "" | toString | trim) (.Values.google.clientSecret | default "" | toString | trim) (not .Values.google.allowedEmailDomain) }}
+
+WARNING: google.allowedEmailDomain is empty, so every Google account can sign in and becomes a member.
+Set it to your Google Workspace domain to let only its Google accounts in.
+{{- end }}
+{{- if not (include "agent-studio.githubToken" .) }}
+
+NOTE: github.token is empty. Set a read-only GitHub token even if you only use public repositories.
+Without one GitHub allows the server 60 requests an hour from its IP address, and once they are used up
+branch and commit lists fail with "Could not connect to GitHub. Try again in a moment." until the hour resets. See the chart README.
+{{- end }}
+
+Watch the pods become ready:
+
+  kubectl --namespace {{ .Release.Namespace }} get pods -l app.kubernetes.io/instance={{ .Release.Name }} -w
+
+{{- if .Values.ingress.enabled }}
+
+Open {{ .Values.publicBaseUrl | default (printf "http://%s" .Values.ingress.host) }}
+{{- else }}
+
+Reach the server from your machine:
+
+  kubectl --namespace {{ .Release.Namespace }} port-forward service/{{ include "agent-studio.fullname" . }} {{ .Values.service.port }}:{{ .Values.service.port }}
+  curl http://127.0.0.1:{{ .Values.service.port }}/healthz
+{{- end }}
+
+The session key and the encryption key are kept in Secret {{ include "agent-studio.secretName" . }}.
+It stays after helm uninstall. Back it up: losing it signs everyone out and makes stored API keys unreadable.

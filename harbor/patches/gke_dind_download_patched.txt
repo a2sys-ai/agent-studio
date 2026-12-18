@@ -1,0 +1,66 @@
+    async def _tar_download_file(self, source_path: str, target_path: Path) -> None:
+        """Stream a single file out of the dind container's filesystem."""
+        env = self._env
+        await env._ensure_client()
+        target_path.parent.mkdir(parents=True, exist_ok=True)
+
+        def unpack(tar: tarfile.TarFile) -> None:
+            for member in tar:
+                if member.name == source_path or member.name.startswith(
+                    source_path.lstrip("/")
+                ):
+                    member.name = target_path.name
+                    tar.extract(member, path=str(target_path.parent), filter="data")
+                    break
+
+        _, _, extract_error = await self._tar_read_from_pod(
+            ["tar", "cf", "-", source_path], unpack
+        )
+        if extract_error is not None:
+            raise extract_error
+
+    async def _tar_download_dir(self, source_dir: str, target_dir: Path) -> None:
+        """Stream a directory tree out of the dind container's filesystem."""
+        env = self._env
+        await env._ensure_client()
+        target_dir.mkdir(parents=True, exist_ok=True)
+
+        def unpack(tar: tarfile.TarFile) -> None:
+            GKEEnvironment._extract_tar_stream(tar, target_dir)
+
+        received, _, extract_error = await self._tar_read_from_pod(
+            ["sh", "-c", f"cd {shlex.quote(source_dir)} && tar cf - ."], unpack
+        )
+        if not received:
+            raise RuntimeError(
+                f"No data received when downloading {source_dir} from pod "
+                f"{env.pod_name}."
+            )
+        if extract_error is not None:
+            raise RuntimeError(
+                f"Failed to extract directory {source_dir} from pod {env.pod_name}: {extract_error}"
+            )
+
+    async def _tar_read_from_pod(
+        self, command: list[str], unpack
+    ) -> tuple[int, bytes, tarfile.TarError | None]:
+        """Run a tar-producing command in the dind container and unpack stdout as it arrives."""
+        env = self._env
+        resp = await asyncio.to_thread(
+            stream,
+            env._api.connect_get_namespaced_pod_exec,
+            env.pod_name,
+            env.namespace,
+            container=self._DIND_CONTAINER,
+            command=command,
+            stderr=True,
+            stdin=False,
+            stdout=True,
+            tty=False,
+            _preload_content=False,
+            binary=True,
+        )
+        try:
+            return GKEEnvironment._receive_tar(resp, unpack)
+        finally:
+            resp.close()

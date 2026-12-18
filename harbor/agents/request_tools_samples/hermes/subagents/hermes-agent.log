@@ -1,0 +1,94 @@
+2026-11-19 11:56:01,405 INFO hermes_cli.main: Checkout changed since last launch (unknown -> git:HEAD:f97608f178d1ffeca59860195ab7da295f7c8e5f): cleared 47 stale __pycache__ directories
+2026-11-19 11:56:02,271 INFO hermes_cli.plugins: Plugin 'browser-browser-use' registered browser provider: browser-use
+2026-11-19 11:56:02,274 INFO hermes_cli.plugins: Plugin 'browser-browserbase' registered browser provider: browserbase
+2026-11-19 11:56:02,276 INFO hermes_cli.plugins: Plugin 'browser-firecrawl' registered browser provider: firecrawl
+2026-11-19 11:56:02,340 INFO hermes_cli.plugins: Plugin 'deepinfra' registered image_gen provider: deepinfra
+2026-11-19 11:56:02,341 INFO hermes_cli.plugins: Plugin 'fal' registered image_gen provider: fal
+2026-11-19 11:56:02,345 INFO hermes_cli.plugins: Plugin 'krea' registered image_gen provider: krea
+2026-11-19 11:56:02,347 INFO hermes_cli.plugins: Plugin 'meta-ai-image-gen' registered image_gen provider: meta-ai
+2026-11-19 11:56:02,349 INFO hermes_cli.plugins: Plugin 'openai' registered image_gen provider: openai
+2026-11-19 11:56:02,352 INFO hermes_cli.plugins: Plugin 'openai-codex' registered image_gen provider: openai-codex
+2026-11-19 11:56:02,358 INFO hermes_cli.plugins: Plugin 'openrouter' registered image_gen provider: openrouter
+2026-11-19 11:56:02,358 INFO hermes_cli.plugins: Plugin 'openrouter' registered image_gen provider: nous
+2026-11-19 11:56:02,365 INFO hermes_cli.plugins: Plugin 'xai' registered image_gen provider: xai
+2026-11-19 11:56:02,432 INFO hermes_cli.plugins: Plugin 'deepinfra' registered video_gen provider: deepinfra
+2026-11-19 11:56:02,436 INFO hermes_cli.plugins: Plugin 'fal' registered video_gen provider: fal
+2026-11-19 11:56:02,439 INFO hermes_cli.plugins: Plugin 'openrouter' registered video_gen provider: openrouter
+2026-11-19 11:56:02,443 INFO hermes_cli.plugins: Plugin 'xai' registered video_gen provider: xai
+2026-11-19 11:56:02,449 INFO hermes_cli.plugins: Plugin 'web-brave-free' registered web provider: brave-free
+2026-11-19 11:56:02,451 INFO hermes_cli.plugins: Plugin 'web-ddgs' registered web provider: ddgs
+2026-11-19 11:56:02,453 INFO hermes_cli.plugins: Plugin 'web-exa' registered web provider: exa
+2026-11-19 11:56:02,468 INFO hermes_cli.plugins: Plugin 'web-firecrawl' registered web provider: firecrawl
+2026-11-19 11:56:02,473 INFO hermes_cli.plugins: Plugin 'web-keenable' registered web provider: keenable
+2026-11-19 11:56:02,476 INFO hermes_cli.plugins: Plugin 'web-openai-native' registered web provider: openai-native
+2026-11-19 11:56:02,480 INFO hermes_cli.plugins: Plugin 'web-parallel' registered web provider: parallel
+2026-11-19 11:56:02,483 INFO hermes_cli.plugins: Plugin 'web-perplexity' registered web provider: perplexity
+2026-11-19 11:56:02,485 INFO hermes_cli.plugins: Plugin 'web-searxng' registered web provider: searxng
+2026-11-19 11:56:02,490 INFO hermes_cli.plugins: Plugin 'web-tavily' registered web provider: tavily
+2026-11-19 11:56:02,495 INFO hermes_cli.plugins: Plugin 'web-xai' registered web provider: xai
+2026-11-19 11:56:02,530 INFO hermes_cli.plugin_capabilities: capability_check plugin=agent-studio-request-tools capability=tools.override decision=deny checked_by=plugin_capability_granted evidence=not granted
+2026-11-19 11:56:02,532 INFO hermes_cli.plugins: Plugin discovery complete: 59 found, 54 enabled
+2026-11-19 11:56:03,191 WARNING hermes_state: state.db: linked SQLite 3.46.1 (interpreter /usr/local/lib/hermes-agent/venv/bin/python) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.
+2026-11-19 11:56:03,362 INFO run_agent: No .env file found. Using system environment variables.
+2026-11-19 11:56:03,961 INFO tools.tirith_security: tirith not found — downloading latest release for aarch64-unknown-linux-gnu...
+2026-11-19 11:56:03,998 WARNING cli: Background MCP discovery previously exited with no connected servers; retrying discovery thread
+2026-11-19 11:56:04,056 INFO tools.lazy_deps: Lazy-installing boto3==1.42.89 for feature 'provider.bedrock'
+2026-11-19 11:56:08,100 INFO tools.tirith_security: cosign not on PATH — installing tirith with SHA-256 verification only (install cosign for full supply chain verification)
+2026-11-19 11:56:08,349 INFO tools.tirith_security: tirith installed to /tmp/hermes/bin/tirith (SHA-256 only)
+2026-11-19 11:56:10,246 INFO tools.lazy_deps: Lazy install complete for feature 'provider.bedrock'
+2026-11-19 11:56:10,644 INFO run_agent: OpenAI client created (agent_init, shared=True) thread=MainThread:278934856545472 provider=custom base_url=https://litellm.internal.example.com/v1 model=example/glm-5.3-flash
+2026-11-19 11:56:10,745 INFO tools.registry: check_fn _browser_cdp_check returned False; dependent tools will be unavailable this turn
+2026-11-19 11:56:10,870 INFO tools.registry: check_fn _browser_dialog_check returned False; dependent tools will be unavailable this turn
+2026-11-19 11:56:10,871 INFO tools.registry: check_fn is_browser_use_cli_mode returned False; dependent tools will be unavailable this turn
+2026-11-19 11:56:11,142 INFO agent.auxiliary_client: Vision auto-detect: using main provider custom (example/glm-5.3-flash)
+2026-11-19 11:56:11,145 INFO tools.registry: check_fn check_image_generation_requirements returned False; dependent tools will be unavailable this turn
+2026-11-19 11:56:11,145 INFO tools.registry: check_fn <lambda> returned False; dependent tools will be unavailable this turn
+2026-11-19 11:56:11,160 INFO tools.lazy_deps: Lazy-installing edge-tts==7.2.7 for feature 'tts.edge'
+2026-11-19 11:56:11,667 INFO tools.lazy_deps: Lazy install complete for feature 'tts.edge'
+2026-11-19 11:56:11,760 INFO agent.auxiliary_client: Vision auto-detect: using main provider custom (example/glm-5.3-flash)
+2026-11-19 11:56:11,863 INFO tools.tool_search: tool_search activated (tier 1): 30 core/visible tools kept, 5 deferred (~4811 tokens), listing full (budget ~4000 tokens)
+2026-11-19 11:56:11,867 WARNING agent.context_pin: model.context_length pins example/glm-5.3-flash at 1,048,576 tokens but the provider advertises 1,310,720; the pin wins. Remove model.context_length from config.yaml to use the advertised window.
+2026-11-19 11:56:11,993 INFO [20261119_115603_b5229c] agent.turn_context: conversation turn: session=20261119_115603_b5229c model=example/glm-5.3-flash provider=custom platform=cli history=0 msg='# Delegation check  This task checks how you delegate work to subagents.  You MU...'
+2026-11-19 11:56:12,390 INFO run_agent: OpenAI client created (chat_completion_stream_request, shared=False) thread=Thread-5 (<lambda>):278934787428736 provider=custom base_url=https://litellm.internal.example.com/v1 model=example/glm-5.3-flash
+2026-11-19 11:56:14,862 INFO [20261119_115603_b5229c] agent.conversation_loop: API call #1: model=example/glm-5.3-flash provider=custom in=12776 out=487 total=13263 latency=2.5s id=chatcmpl-edc733e0-55d2-41ae-b8bd-d5c85cbc3e25
+2026-11-19 11:56:15,028 INFO run_agent: OpenAI client created (agent_init, shared=True) thread=ThreadPoolExecutor-0_0:278934687969664 provider=custom base_url=https://litellm.internal.example.com/v1 model=example/glm-5.3-flash
+2026-11-19 11:56:15,069 INFO tools.tool_search: tool_search activated (tier 1): 28 core/visible tools kept, 4 deferred (~3101 tokens), listing full (budget ~4000 tokens)
+2026-11-19 11:56:15,075 INFO run_agent: OpenAI client created (agent_init, shared=True) thread=ThreadPoolExecutor-0_0:278934687969664 provider=custom base_url=https://litellm.internal.example.com/v1 model=example/glm-5.3-flash
+2026-11-19 11:56:15,076 INFO tools.delegate_tool: delegate_task: async delivery unsupported on this session runtime; running the batch synchronously instead.
+2026-11-19 11:56:15,080 INFO [20261119_115615_9d1030] agent.turn_context: conversation turn: session=20261119_115615_9d1030 model=example/glm-5.3-flash provider=custom platform=subagent history=0 msg='Run a shell command that prints the SHA-256 hex digest (lowercase hex, 64 charac...'
+2026-11-19 11:56:15,081 INFO [20261119_115615_d34c98] agent.turn_context: conversation turn: session=20261119_115615_d34c98 model=example/glm-5.3-flash provider=custom platform=subagent history=0 msg='Run a shell command that prints the SHA-256 hex digest (lowercase hex, 64 charac...'
+2026-11-19 11:56:15,109 INFO [20261119_115615_d34c98] run_agent: OpenAI client created (chat_completion_stream_request, shared=False) thread=ThreadPoolExecutor-3_0:278934209753472 provider=custom base_url=https://litellm.internal.example.com/v1 model=example/glm-5.3-flash
+2026-11-19 11:56:15,111 INFO [20261119_115615_9d1030] run_agent: OpenAI client created (chat_completion_stream_request, shared=False) thread=ThreadPoolExecutor-2_0:278934218207616 provider=custom base_url=https://litellm.internal.example.com/v1 model=example/glm-5.3-flash
+2026-11-19 11:56:16,245 INFO [20261119_115615_9d1030] agent.conversation_loop: API call #1: model=example/glm-5.3-flash provider=custom in=11361 out=77 total=11438 latency=1.1s id=chatcmpl-663feb3f-7a33-43a1-b99b-821b2ff97dba
+2026-11-19 11:56:16,252 INFO tools.terminal_tool: Creating new local environment for task default...
+2026-11-19 11:56:16,267 INFO tools.environments.base: Session snapshot created (session=94c216358d9e, cwd=/app)
+2026-11-19 11:56:16,267 INFO tools.terminal_tool: local environment ready for task default
+2026-11-19 11:56:16,287 INFO [20261119_115615_9d1030] agent.tool_executor: tool terminal completed (0.04s, 112 chars)
+2026-11-19 11:56:16,466 INFO [20261119_115615_d34c98] agent.conversation_loop: API call #1: model=example/glm-5.3-flash provider=custom in=11361 out=130 total=11491 latency=1.4s cache=10240/11361 (90%) id=chatcmpl-26e7c4d7-d746-494a-9bca-b83b13a86462
+2026-11-19 11:56:16,479 INFO [20261119_115615_d34c98] agent.tool_executor: tool terminal completed (0.01s, 112 chars)
+2026-11-19 11:56:17,494 INFO [20261119_115615_d34c98] agent.conversation_loop: API call #2: model=example/glm-5.3-flash provider=custom in=11453 out=196 total=11649 latency=1.0s cache=10240/11453 (89%) id=chatcmpl-b7ecaa85-bf1f-4425-b8c1-c7a5db2e76ac
+2026-11-19 11:56:17,503 INFO [20261119_115615_d34c98] agent.conversation_loop: Turn ended: reason=text_response(finish_reason=stop) model=example/glm-5.3-flash api_calls=2/50 budget=2/50 tool_turns=1 last_msg_role=assistant response_len=139 session=20261119_115615_d34c98
+2026-11-19 11:56:17,508 INFO run_agent: OpenAI client closed (agent_close, shared=True, tcp_force_closed=0) thread=ThreadPoolExecutor-1_0:278934317232512 provider=custom base_url=https://litellm.internal.example.com/v1 model=example/glm-5.3-flash
+2026-11-19 11:56:17,508 INFO run_agent: OpenAI client closed (agent_close, shared=False, tcp_force_closed=0) thread=ThreadPoolExecutor-1_0:278934317232512 provider=custom base_url=https://litellm.internal.example.com/v1 model=example/glm-5.3-flash
+2026-11-19 11:56:17,559 INFO hermes_cli.mem_trim: memory trim: reason=agent close malloc_trim=1 rss_kib=196996->180424 rss_anon_kib=167908->151336 threads=12 duration_ms=48.7
+2026-11-19 11:56:17,717 INFO [20261119_115615_9d1030] agent.conversation_loop: API call #2: model=example/glm-5.3-flash provider=custom in=11451 out=311 total=11762 latency=1.4s cache=10240/11451 (89%) id=chatcmpl-65ab4f95-0a4c-4a9a-a1fa-67ae3728c95e
+2026-11-19 11:56:17,724 INFO [20261119_115615_9d1030] agent.conversation_loop: Turn ended: reason=text_response(finish_reason=stop) model=example/glm-5.3-flash api_calls=2/50 budget=2/50 tool_turns=1 last_msg_role=assistant response_len=134 session=20261119_115615_9d1030
+2026-11-19 11:56:17,727 INFO run_agent: OpenAI client closed (agent_close, shared=True, tcp_force_closed=0) thread=ThreadPoolExecutor-1_1:278934235115904 provider=custom base_url=https://litellm.internal.example.com/v1 model=example/glm-5.3-flash
+2026-11-19 11:56:17,727 INFO run_agent: OpenAI client closed (agent_close, shared=False, tcp_force_closed=0) thread=ThreadPoolExecutor-1_1:278934235115904 provider=custom base_url=https://litellm.internal.example.com/v1 model=example/glm-5.3-flash
+2026-11-19 11:56:17,732 INFO [20261119_115603_b5229c] agent.tool_executor: tool delegate_task completed (2.74s, 1856 chars)
+2026-11-19 11:56:19,111 INFO [20261119_115603_b5229c] agent.conversation_loop: API call #2: model=example/glm-5.3-flash provider=custom in=13777 out=245 total=14022 latency=1.4s cache=11520/13777 (84%) id=chatcmpl-6faea443-9aea-4595-8c0d-f3d389fa573e
+2026-11-19 11:56:19,125 INFO [20261119_115603_b5229c] agent.tool_executor: tool terminal completed (0.01s, 181 chars)
+2026-11-19 11:56:19,817 INFO [20261119_115603_b5229c] agent.conversation_loop: API call #3: model=example/glm-5.3-flash provider=custom in=13949 out=129 total=14078 latency=0.7s cache=12800/13949 (92%) id=chatcmpl-2c30931d-a838-47ca-81a7-f6d66cf7d7fd
+2026-11-19 11:56:19,861 INFO agent.tool_executor: tool write_file completed (0.04s, 206 chars)
+2026-11-19 11:56:19,862 INFO agent.tool_executor: tool write_file completed (0.04s, 207 chars)
+2026-11-19 11:56:20,760 INFO [20261119_115603_b5229c] agent.conversation_loop: API call #4: model=example/glm-5.3-flash provider=custom in=14204 out=179 total=14383 latency=0.9s cache=12800/14204 (90%) id=chatcmpl-6113cf22-afa7-48dd-b7d6-c1a544fe411c
+2026-11-19 11:56:20,767 INFO [20261119_115603_b5229c] agent.conversation_loop: Turn ended: reason=text_response(finish_reason=stop) model=example/glm-5.3-flash api_calls=4/500 budget=4/500 tool_turns=3 last_msg_role=assistant response_len=403 session=20261119_115603_b5229c
+2026-11-19 11:56:20,769 INFO agent.auxiliary_client: Auxiliary auto-detect: using main provider custom (example/glm-5.3-flash)
+2026-11-19 11:56:20,770 INFO agent.auxiliary_client: Auxiliary title_generation: using custom (example/glm-5.3-flash) at https://litellm.internal.example.com/v1/
+2026-11-19 11:56:20,781 INFO [20261119_115603_b5229c] tools.terminal_tool: Manually cleaned up environment for task: default
+2026-11-19 11:56:20,781 INFO [20261119_115603_b5229c] tools.terminal_tool: Cleaned 1 environments
+2026-11-19 11:56:20,783 INFO [20261119_115603_b5229c] cli: CLI cleanup calling memory shutdown for session 20261119_115603_b5229c with 9 message(s)
+2026-11-19 11:56:21,952 WARNING hermes_state: state.db: linked SQLite 3.46.1 (interpreter /usr/local/lib/hermes-agent/venv/bin/python) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.
+2026-11-19 11:56:22,244 WARNING hermes_state: state.db: linked SQLite 3.46.1 (interpreter /usr/local/lib/hermes-agent/venv/bin/python) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.
+2026-11-19 11:56:22,524 WARNING hermes_state: state.db: linked SQLite 3.46.1 (interpreter /usr/local/lib/hermes-agent/venv/bin/python) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.
+2026-11-19 11:56:22,820 WARNING hermes_state: state.db: linked SQLite 3.46.1 (interpreter /usr/local/lib/hermes-agent/venv/bin/python) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.

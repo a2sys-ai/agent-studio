@@ -1,0 +1,56 @@
+{
+  "apiKeys": {
+    "defaultBaseUrl": "{{url}} (기본)",
+    "deleteFailed": "삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+    "description": "LLM 호출에 사용하는 내 키입니다. 저장 후에는 키의 마지막 4자만 표시됩니다.",
+    "emptyDescription": "Provider 이름과 키를 등록하면 Add runs의 Models와 Workflow 단계에서 해당 provider를 선택할 수 있습니다.",
+    "loadFailed": "API 키 목록을 불러오지 못했습니다.",
+    "loading": "API 키 목록을 불러오는 중…",
+    "uncheckedFailed": "API 키 목록을 불러오지 못해 이미 등록한 provider인지 확인할 수 없습니다.",
+    "uncheckedLoading": "API 키 목록을 불러오는 중이라 이미 등록한 provider인지 아직 확인하지 못했습니다."
+  },
+  "apiTokens": {
+    "created": "지금만 볼 수 있으니 token을 복사해 두세요. 화면을 벗어나면 다시 볼 수 없습니다.",
+    "description": "스크립트나 CLI에서 내 계정으로 Studio API를 호출할 때 사용합니다. Token으로 보낸 요청은 내 역할과 권한으로 처리됩니다.",
+    "dialogDescription": "Token 값은 생성 직후 한 번만 표시됩니다. 값을 분실한 경우 token을 삭제하고 새로 만드세요.",
+    "emptyDescription": "Token을 만들면 스크립트나 CLI에서 내 계정으로 Studio API를 호출할 수 있습니다.",
+    "full_one": "Token은 최대 {{count}}개까지 만들 수 있습니다. 사용하지 않는 token을 먼저 삭제하세요.",
+    "full_other": "Token은 최대 {{count}}개까지 만들 수 있습니다. 사용하지 않는 token을 먼저 삭제하세요.",
+    "loadFailed": "token 목록을 불러오지 못했습니다.",
+    "loading": "token 목록을 불러오는 중…",
+    "nameHint": "Token을 어디에 사용하는지 알 수 있는 이름",
+    "nameInvalid": "이름에는 영문, 숫자, 점, 밑줄, 하이픈만 사용할 수 있습니다.",
+    "nameRequired": "이름을 입력하세요.",
+    "revokeFailed": "삭제하지 못했습니다. 잠시 후 다시 시도하세요."
+  },
+  "listLoadError": {
+    "retryLater": "잠시 후 다시 시도하세요."
+  },
+  "page": {
+    "description": "LLM API key, Studio API token을 설정합니다."
+  },
+  "apiKeyDialog": {
+    "nameTaken": "이미 등록된 provider입니다. 다른 이름을 사용하세요.",
+    "namePattern": "소문자나 숫자로 시작해야 하며, 소문자, 숫자, 점, 밑줄, 하이픈만 사용할 수 있습니다.",
+    "overwrite": "이미 등록된 provider입니다. 저장하면 현재 키와 Base URL을 교체합니다.",
+    "replaceDescription": "키를 비워 두면 현재 키를 유지합니다. 키나 Base URL을 변경하면 저장하기 전에 provider에서 다시 확인합니다.",
+    "addDescription": "저장하기 전에 provider에서 키를 확인하며, 확인에 실패하면 저장하지 않습니다. 저장 후에는 마지막 4자만 표시됩니다.",
+    "providerTip": "소문자, 숫자, 점, 밑줄, 하이픈만 사용할 수 있습니다. openai, anthropic, openrouter 외의 이름은 Base URL이 필요합니다.",
+    "providerPlaceholder": "anthropic, openai, openrouter 또는 기타 이름",
+    "renameWorkflows_one": "선택한 provider를 사용하는 내 Workflow {{count}}개({{names}})의 단계도 {{provider}}(으)로 변경됩니다.",
+    "renameWorkflows_other": "선택한 provider를 사용하는 내 Workflow {{count}}개({{names}})의 단계도 {{provider}}(으)로 변경됩니다.",
+    "renameNote": "이름을 변경해도 이미 만든 Run의 모델 이름은 그대로입니다. 새 Run에서는 새 이름으로 선택하세요.",
+    "keyLabel": "API key",
+    "keyPlaceholder": "비워 두면 현재 키(••••{{hint}})를 유지합니다",
+    "baseUrlOptional": "Base URL (선택)",
+    "baseUrlRequired": "Base URL (custom은 필수)",
+    "baseUrlKnownTip": "비워 두면 {{provider}} 공식 endpoint를 사용합니다.",
+    "baseUrlCustomTip": "OpenAI 호환(/v1/models) endpoint로 검증합니다.",
+    "accountTip": "{{tip}}. Base URL이 공식 endpoint일 때만 telemetry에 포함합니다",
+    "keyRejected": "{{provider}}이(가) 입력한 키를 거부했습니다. 키를 확인한 뒤 다시 입력해 주세요.",
+    "unreachable": "{{provider}}에 연결하지 못했습니다. 키는 저장되지 않았습니다. 잠시 후 다시 시도해 주세요.",
+    "privateBaseUrl": "Base URL이 내부 네트워크 주소라 키를 저장하지 않았습니다. 공개 주소를 사용하거나, Admin에게 해당 주소를 허용 주소로 등록해 달라고 요청해 주세요.",
+    "invalidBaseUrl": "Base URL이 올바른 주소가 아니라 키를 저장하지 않았습니다. 주소를 확인한 뒤 다시 입력해 주세요.",
+    "saveFailed": "저장하지 못했습니다. 잠시 후 다시 시도해 주세요."
+  }
+}

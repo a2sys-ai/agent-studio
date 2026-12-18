@@ -1,0 +1,23 @@
+{
+  "page": {
+    "roleTip": "Admins manage all resources, including Datasets. Members can create and make Runs. Viewers can only view the results.",
+    "lastAdmin": "The last Admin's role cannot be changed. Make another user an Admin first.",
+    "adminOnlyTitle": "This page is visible only to Admins",
+    "adminOnlyDescription": "The user list and roles are managed by Admins. The role of this account is shown in the user menu at the top right.",
+    "description": "Users who have signed in. Change roles here.",
+    "me": "(me)",
+    "roleLabel": "Role of {{name}}"
+  },
+  "delete": {
+    "buttonLabel": "Delete {{name}}",
+    "title": "Delete this user?",
+    "cannotUndo": "This cannot be undone.",
+    "goneLabel": "Deleted",
+    "gone": "The account, its API keys and API tokens. The user is signed out on all devices.",
+    "keptLabel": "Kept",
+    "kept": "Experiments, agents and runs the user created. These items continue to list the user as the creator.",
+    "sameEmail": "If the user is added again with the same email, the user can edit the remaining Experiments, agents and runs again, to the extent permitted by the user's role and each Experiment's Owner and Editors.",
+    "deleting": "Deleting…",
+    "failed": "Could not delete the user. Try again in a moment."
+  }
+}

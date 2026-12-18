@@ -1,0 +1,56 @@
+{
+  "apiKeys": {
+    "defaultBaseUrl": "{{url}} (default)",
+    "deleteFailed": "Could not delete. Please try again later.",
+    "description": "Personal keys used to call LLMs. After saving, only the last 4 characters of the key are shown.",
+    "emptyDescription": "Once a provider name and key are registered, the provider can be chosen under Models in Add runs and in Workflow steps.",
+    "loadFailed": "Could not load the API keys.",
+    "loading": "Loading the API keys…",
+    "uncheckedFailed": "Could not load the API keys, so duplicate providers could not be checked.",
+    "uncheckedLoading": "The API keys are still loading, so duplicate providers have not been checked yet."
+  },
+  "apiTokens": {
+    "created": "Copy the token now. The token will not be shown again after leaving this screen.",
+    "description": "Used to call the Studio API as this account from scripts or the CLI. Requests made with this token use this account's role and permissions.",
+    "dialogDescription": "The token value is shown only once, right after creation. If the value is lost, revoke the token and create a new one.",
+    "emptyDescription": "Create a token to call the Studio API as this account from scripts or the CLI.",
+    "full_one": "Up to {{count}} tokens can be created. Delete unused tokens first.",
+    "full_other": "Up to {{count}} tokens can be created. Delete unused tokens first.",
+    "loadFailed": "Could not load the tokens.",
+    "loading": "Loading the tokens…",
+    "nameHint": "A name that shows where the token is used",
+    "nameInvalid": "The name can contain only letters, digits, dots, underscores, and hyphens.",
+    "nameRequired": "Enter a name.",
+    "revokeFailed": "Could not revoke the token. Try again in a moment."
+  },
+  "listLoadError": {
+    "retryLater": "Try again in a moment."
+  },
+  "page": {
+    "description": "Set up LLM API keys and Studio API tokens."
+  },
+  "apiKeyDialog": {
+    "nameTaken": "This provider is already registered. Use a different name.",
+    "namePattern": "Must start with a lowercase letter or digit and use only lowercase letters, digits, dots, underscores, and hyphens.",
+    "overwrite": "This provider is already registered. Saving replaces the current key and Base URL.",
+    "replaceDescription": "If the key is left blank, the current key is kept. If the key or Base URL changes, the new values are verified with the provider before saving.",
+    "addDescription": "The key is verified with the provider before saving; if verification fails, nothing is saved. After saving, only the last 4 characters are shown.",
+    "providerTip": "Use only lowercase letters, digits, dots, underscores, and hyphens. Names other than openai, anthropic, and openrouter require a Base URL.",
+    "providerPlaceholder": "anthropic, openai, openrouter, or another name",
+    "renameWorkflows_one": "The steps of {{count}} workflow that uses this provider ({{names}}) also change to {{provider}}.",
+    "renameWorkflows_other": "The steps of {{count}} workflows that use this provider ({{names}}) also change to {{provider}}.",
+    "renameNote": "Renaming does not change the model names of runs already created. Choose the new name in new runs.",
+    "keyLabel": "API key",
+    "keyPlaceholder": "Leave blank to keep the current key (••••{{hint}})",
+    "baseUrlOptional": "Base URL (optional)",
+    "baseUrlRequired": "Base URL (required for custom)",
+    "baseUrlKnownTip": "If left blank, the official {{provider}} endpoint is used.",
+    "baseUrlCustomTip": "Verified against an OpenAI-compatible (/v1/models) endpoint.",
+    "accountTip": "{{tip}}. Included in telemetry only when the Base URL is the official endpoint",
+    "keyRejected": "{{provider}} rejected this key. Check the key and enter it again.",
+    "unreachable": "Could not connect to {{provider}}. The key was not saved. Please try again later.",
+    "privateBaseUrl": "This Base URL is a private network address, so the key was not saved. Use a public address, or ask an Admin to allow this address.",
+    "invalidBaseUrl": "This Base URL is not a valid address, so the key was not saved. Check the address and enter it again.",
+    "saveFailed": "Could not save. Please try again later."
+  }
+}

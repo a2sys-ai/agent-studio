@@ -1,0 +1,1113 @@
+{
+ "schema_version": "ATIF-v1.7",
+ "agent": {
+  "name": "browsecomp-plus-parity-agent",
+  "version": "04694903",
+  "model_name": "litellm_proxy/example/glm-5.3-flash",
+  "tool_definitions": [
+   {
+    "type": "function",
+    "function": {
+     "name": "search",
+     "description": "<177자 1a47311a75de1f83>",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "query": {
+        "type": "string",
+        "description": "Search query string"
+       }
+      },
+      "required": [
+       "query"
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "steps": [
+  {
+   "step_id": 1,
+   "source": "user",
+   "message": "<1026자 8421ced65911e2d8>"
+  },
+  {
+   "step_id": 2,
+   "source": "agent",
+   "model_name": "litellm_proxy/example/glm-5.3-flash",
+   "message": "<198자 2177fb6c8c67c5ba>",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-9ddc8633d742d3ea",
+     "function_name": "search",
+     "arguments": {
+      "query": "<58자 4c956a40e9b0809f>"
+     }
+    },
+    {
+     "tool_call_id": "chatcmpl-tool-af1fb941016f90f7",
+     "function_name": "search",
+     "arguments": {
+      "query": "<85자 384d76de7abcfd8b>"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-9ddc8633d742d3ea",
+      "content": "<12229자 68d92259ace26848>"
+     },
+     {
+      "source_call_id": "chatcmpl-tool-af1fb941016f90f7",
+      "content": "<12146자 7fd9716fd414a4d6>"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 408,
+    "completion_tokens": 1119
+   },
+   "extra": {
+    "studio": {
+     "response_id": "<45자 11c4ef50f92fb7af>",
+     "request_tool_format": "native",
+     "request_tools": [
+      "search"
+     ],
+     "end": 1794970091.9006057,
+     "start": 1794970086.3370714
+    }
+   }
+  },
+  {
+   "step_id": 3,
+   "source": "agent",
+   "model_name": "litellm_proxy/example/glm-5.3-flash",
+   "message": "<293자 11127049a4dbc499>",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-b622bcca980e348d",
+     "function_name": "search",
+     "arguments": {
+      "query": "<51자 c8d172d2b80371e9>"
+     }
+    },
+    {
+     "tool_call_id": "chatcmpl-tool-b067318a6154f253",
+     "function_name": "search",
+     "arguments": {
+      "query": "<49자 7e7575db515013dc>"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-b622bcca980e348d",
+      "content": "<12426자 5f9d8dbaeb221d86>"
+     },
+     {
+      "source_call_id": "chatcmpl-tool-b067318a6154f253",
+      "content": "<11831자 1e82bd192448905a>"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 6066,
+    "completion_tokens": 334
+   },
+   "extra": {
+    "studio": {
+     "response_id": "<45자 f8cce0e63bbf14db>",
+     "request_tool_format": "native",
+     "request_tools": [
+      "search"
+     ],
+     "end": 1794970095.9777536,
+     "start": 1794970094.410885
+    }
+   }
+  },
+  {
+   "step_id": 4,
+   "source": "agent",
+   "model_name": "litellm_proxy/example/glm-5.3-flash",
+   "message": "<216자 be0ebe752f3ee4ca>",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-aa5a23e135531a70",
+     "function_name": "search",
+     "arguments": {
+      "query": "<41자 e4a01056daa0dcd5>"
+     }
+    },
+    {
+     "tool_call_id": "chatcmpl-tool-bfed0894be4ef15c",
+     "function_name": "search",
+     "arguments": {
+      "query": "\"Travis Wong\" \"Vladimir Klacar\" cannabis"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-aa5a23e135531a70",
+      "content": "<12112자 638e45963d0dd37e>"
+     },
+     {
+      "source_call_id": "chatcmpl-tool-bfed0894be4ef15c",
+      "content": "<10720자 cd1d688fcd2b927d>"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 11745,
+    "completion_tokens": 218,
+    "cached_tokens": 5120
+   },
+   "extra": {
+    "studio": {
+     "response_id": "<45자 7387011ea848eb7c>",
+     "request_tool_format": "native",
+     "request_tools": [
+      "search"
+     ],
+     "end": 1794970103.155238,
+     "start": 1794970101.8689866
+    }
+   }
+  },
+  {
+   "step_id": 5,
+   "source": "agent",
+   "model_name": "litellm_proxy/example/glm-5.3-flash",
+   "message": "<110자 b735ed9c9d03c216>",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-add935b877c7dd2f",
+     "function_name": "search",
+     "arguments": {
+      "query": "<50자 75a820bf56a52cb9>"
+     }
+    },
+    {
+     "tool_call_id": "chatcmpl-tool-aa316b27f02636b0",
+     "function_name": "search",
+     "arguments": {
+      "query": "\"Mike Lickver\" \"Ron Fichter\" cannabis"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-add935b877c7dd2f",
+      "content": "<11543자 bf85b715832f9993>"
+     },
+     {
+      "source_call_id": "chatcmpl-tool-aa316b27f02636b0",
+      "content": "<12187자 c3df4e927349bd07>"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 17435,
+    "completion_tokens": 191,
+    "cached_tokens": 10880
+   },
+   "extra": {
+    "studio": {
+     "response_id": "<45자 b1c877053807f662>",
+     "request_tool_format": "native",
+     "request_tools": [
+      "search"
+     ],
+     "end": 1794970106.4789166,
+     "start": 1794970105.2691658
+    }
+   }
+  },
+  {
+   "step_id": 6,
+   "source": "agent",
+   "model_name": "litellm_proxy/example/glm-5.3-flash",
+   "message": "<140자 2fed86240a73ff86>",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-99e4bf2d65ae036b",
+     "function_name": "search",
+     "arguments": {
+      "query": "<84자 3b75ff5a73c3fc16>"
+     }
+    },
+    {
+     "tool_call_id": "chatcmpl-tool-b6e033b5edc435f6",
+     "function_name": "search",
+     "arguments": {
+      "query": "\"Mike Lickver\""
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-99e4bf2d65ae036b",
+      "content": "<12736자 379a5636378d708d>"
+     },
+     {
+      "source_call_id": "chatcmpl-tool-b6e033b5edc435f6",
+      "content": "<10017자 65f969ae417b2189>"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 23104,
+    "completion_tokens": 1419,
+    "cached_tokens": 16640
+   },
+   "extra": {
+    "studio": {
+     "response_id": "<45자 22cbaea755764f5f>",
+     "request_tool_format": "native",
+     "request_tools": [
+      "search"
+     ],
+     "end": 1794970121.1193159,
+     "start": 1794970114.521307
+    }
+   }
+  },
+  {
+   "step_id": 7,
+   "source": "agent",
+   "model_name": "litellm_proxy/example/glm-5.3-flash",
+   "message": "<127자 5f7ecb82620ae393>",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-a02a56b05a791f92",
+     "function_name": "search",
+     "arguments": {
+      "query": "<54자 f2155ee63afde58f>"
+     }
+    },
+    {
+     "tool_call_id": "chatcmpl-tool-99559b47d21d20db",
+     "function_name": "search",
+     "arguments": {
+      "query": "<51자 c615fc95f93015c9>"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-a02a56b05a791f92",
+      "content": "<12880자 e7d503b92659d789>"
+     },
+     {
+      "source_call_id": "chatcmpl-tool-99559b47d21d20db",
+      "content": "<11383자 b682abe041a08764>"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 28846,
+    "completion_tokens": 752,
+    "cached_tokens": 22400
+   },
+   "extra": {
+    "studio": {
+     "response_id": "<45자 678f899a24a66cdb>",
+     "request_tool_format": "native",
+     "request_tools": [
+      "search"
+     ],
+     "end": 1794970128.0692894,
+     "start": 1794970124.2674553
+    }
+   }
+  },
+  {
+   "step_id": 8,
+   "source": "agent",
+   "model_name": "litellm_proxy/example/glm-5.3-flash",
+   "message": "<54자 d101b65bc02357b4>",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-a5032d37ede572f8",
+     "function_name": "search",
+     "arguments": {
+      "query": "Lickver cannabis President company"
+     }
+    },
+    {
+     "tool_call_id": "chatcmpl-tool-8226259808184741",
+     "function_name": "search",
+     "arguments": {
+      "query": "\"Ron Fichter\" \"General Counsel\" cannabis"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-a5032d37ede572f8",
+      "content": "<13242자 21e89c81f13a8112>"
+     },
+     {
+      "source_call_id": "chatcmpl-tool-8226259808184741",
+      "content": "<11142자 2069c59b4bb53879>"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 34532,
+    "completion_tokens": 215,
+    "cached_tokens": 28160
+   },
+   "extra": {
+    "studio": {
+     "response_id": "<45자 47f470b999de9161>",
+     "request_tool_format": "native",
+     "request_tools": [
+      "search"
+     ],
+     "end": 1794970131.387907,
+     "start": 1794970130.0684688
+    }
+   }
+  },
+  {
+   "step_id": 9,
+   "source": "agent",
+   "model_name": "litellm_proxy/example/glm-5.3-flash",
+   "message": "<83자 949a336d41ea605c>",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-8fdfc8070e7956c0",
+     "function_name": "search",
+     "arguments": {
+      "query": "\"Lickver\" \"Travis Wong\""
+     }
+    },
+    {
+     "tool_call_id": "chatcmpl-tool-88b5b0c13a5fd76d",
+     "function_name": "search",
+     "arguments": {
+      "query": "\"Vikram Bawa\" director board appointed"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-8fdfc8070e7956c0",
+      "content": "<10750자 76b4ea4426cfd1ae>"
+     },
+     {
+      "source_call_id": "chatcmpl-tool-88b5b0c13a5fd76d",
+      "content": "<12137자 1471f874100e29af>"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 40132,
+    "completion_tokens": 483,
+    "cached_tokens": 33280
+   },
+   "extra": {
+    "studio": {
+     "response_id": "<45자 7dae1cacfe32830c>",
+     "request_tool_format": "native",
+     "request_tools": [
+      "search"
+     ],
+     "end": 1794970140.6248572,
+     "start": 1794970137.9895844
+    }
+   }
+  },
+  {
+   "step_id": 10,
+   "source": "agent",
+   "model_name": "litellm_proxy/example/glm-5.3-flash",
+   "message": "<129자 aa2104ad3e3d7e8d>",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-9bbf455236c9c46e",
+     "function_name": "search",
+     "arguments": {
+      "query": "\"Avant Brands\" \"Vikram Bawa\""
+     }
+    },
+    {
+     "tool_call_id": "chatcmpl-tool-b98ba6dd67841a94",
+     "function_name": "search",
+     "arguments": {
+      "query": "<44자 3457733d87ce9352>"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-9bbf455236c9c46e",
+      "content": "<12034자 dd05b1221403cf05>"
+     },
+     {
+      "source_call_id": "chatcmpl-tool-b98ba6dd67841a94",
+      "content": "<11756자 e7946a4f07a23a0b>"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 45732,
+    "completion_tokens": 2509,
+    "cached_tokens": 39040
+   },
+   "extra": {
+    "studio": {
+     "response_id": "<45자 0c454aea2f7a99ad>",
+     "request_tool_format": "native",
+     "request_tools": [
+      "search"
+     ],
+     "end": 1794970152.6300626,
+     "start": 1794970142.351879
+    }
+   }
+  },
+  {
+   "step_id": 11,
+   "source": "agent",
+   "model_name": "litellm_proxy/example/glm-5.3-flash",
+   "message": "<71자 fa5be0435e9055ba>",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-91dc7e8d0e491662",
+     "function_name": "search",
+     "arguments": {
+      "query": "\"GlBlunt\" cannabis brand"
+     }
+    },
+    {
+     "tool_call_id": "chatcmpl-tool-95bec18b7a5e3420",
+     "function_name": "search",
+     "arguments": {
+      "query": "\"Lickver\" \"Avant\""
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-91dc7e8d0e491662",
+      "content": "<12056자 ca02c88f07d01b63>"
+     },
+     {
+      "source_call_id": "chatcmpl-tool-95bec18b7a5e3420",
+      "content": "<12459자 b139e257efe39e2e>"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 51407,
+    "completion_tokens": 124,
+    "cached_tokens": 44800
+   },
+   "extra": {
+    "studio": {
+     "response_id": "<45자 977fdfbdea5a8e71>",
+     "request_tool_format": "native",
+     "request_tools": [
+      "search"
+     ],
+     "end": 1794970155.5060885,
+     "start": 1794970154.274818
+    }
+   }
+  },
+  {
+   "step_id": 12,
+   "source": "agent",
+   "model_name": "litellm_proxy/example/glm-5.3-flash",
+   "message": "<79자 64faa6b96b7759c0>",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-ad74b4236ac2c9bf",
+     "function_name": "search",
+     "arguments": {
+      "query": "<76자 552308b99917968c>"
+     }
+    },
+    {
+     "tool_call_id": "chatcmpl-tool-9acb70ba8dfb04e9",
+     "function_name": "search",
+     "arguments": {
+      "query": "\"Travis Wong\" CFO cannabis BC"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-ad74b4236ac2c9bf",
+      "content": "<11235자 3c75bc8628432fba>"
+     },
+     {
+      "source_call_id": "chatcmpl-tool-9acb70ba8dfb04e9",
+      "content": "<12504자 95135cadeec239c0>"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 57007,
+    "completion_tokens": 66,
+    "cached_tokens": 50560
+   },
+   "extra": {
+    "studio": {
+     "response_id": "<45자 fe15bdfe5f821913>",
+     "request_tool_format": "native",
+     "request_tools": [
+      "search"
+     ],
+     "end": 1794970159.9803083,
+     "start": 1794970158.881071
+    }
+   }
+  },
+  {
+   "step_id": 13,
+   "source": "agent",
+   "model_name": "litellm_proxy/example/glm-5.3-flash",
+   "message": "<102자 0ad78696f50f4938>",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-88fc7938eda00f7e",
+     "function_name": "search",
+     "arguments": {
+      "query": "<55자 4f7d0f7c31c9358c>"
+     }
+    },
+    {
+     "tool_call_id": "chatcmpl-tool-8d4bf44d9146ac2b",
+     "function_name": "search",
+     "arguments": {
+      "query": "<71자 8f2871c11980bb00>"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-88fc7938eda00f7e",
+      "content": "<9923자 76d20fbc43f8e6c2>"
+     },
+     {
+      "source_call_id": "chatcmpl-tool-8d4bf44d9146ac2b",
+      "content": "<11144자 60ad1dd13f36dbea>"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 62646,
+    "completion_tokens": 68,
+    "cached_tokens": 56320
+   },
+   "extra": {
+    "studio": {
+     "response_id": "<45자 7a36369d26b91c70>",
+     "request_tool_format": "native",
+     "request_tools": [
+      "search"
+     ],
+     "end": 1794970172.442283,
+     "start": 1794970171.2839768
+    }
+   }
+  },
+  {
+   "step_id": 14,
+   "source": "agent",
+   "model_name": "litellm_proxy/example/glm-5.3-flash",
+   "message": "<76자 8621285bafdaa4f0>",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-af11849633a617bd",
+     "function_name": "search",
+     "arguments": {
+      "query": "<45자 c35d82b6214dbe4c>"
+     }
+    },
+    {
+     "tool_call_id": "chatcmpl-tool-961be7cbb5413537",
+     "function_name": "search",
+     "arguments": {
+      "query": "\"Vladimir Klacar\" cannabis"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-af11849633a617bd",
+      "content": "<11079자 46600ad88c0aab5e>"
+     },
+     {
+      "source_call_id": "chatcmpl-tool-961be7cbb5413537",
+      "content": "<12205자 5bfc1c5c072f3774>"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 68132,
+    "completion_tokens": 63,
+    "cached_tokens": 61440
+   },
+   "extra": {
+    "studio": {
+     "response_id": "<45자 b32feb9320cbd58e>",
+     "request_tool_format": "native",
+     "request_tools": [
+      "search"
+     ],
+     "end": 1794970182.2916927,
+     "start": 1794970181.1184094
+    }
+   }
+  },
+  {
+   "step_id": 15,
+   "source": "agent",
+   "model_name": "litellm_proxy/example/glm-5.3-flash",
+   "message": "<95자 1e0da9a795635b85>",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-8ae03fec9a1e6abb",
+     "function_name": "search",
+     "arguments": {
+      "query": "<41자 630baabee3b376e3>"
+     }
+    },
+    {
+     "tool_call_id": "chatcmpl-tool-a6b002a3c2bccdc5",
+     "function_name": "search",
+     "arguments": {
+      "query": "<72자 ef489964868bf074>"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-8ae03fec9a1e6abb",
+      "content": "<11168자 f94bdee8d4dc6c7d>"
+     },
+     {
+      "source_call_id": "chatcmpl-tool-a6b002a3c2bccdc5",
+      "content": "<10075자 464da7521a128cc3>"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 73762,
+    "completion_tokens": 67,
+    "cached_tokens": 67200
+   },
+   "extra": {
+    "studio": {
+     "response_id": "<45자 ab26a55e11b52a7b>",
+     "request_tool_format": "native",
+     "request_tools": [
+      "search"
+     ],
+     "end": 1794970189.1481316,
+     "start": 1794970187.898314
+    }
+   }
+  },
+  {
+   "step_id": 16,
+   "source": "agent",
+   "model_name": "litellm_proxy/example/glm-5.3-flash",
+   "message": "<150자 bd24176eaef3901a>",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-9de12fb56566408c",
+     "function_name": "search",
+     "arguments": {
+      "query": "\"Travis Wong\" \"Chief Financial Officer\""
+     }
+    },
+    {
+     "tool_call_id": "chatcmpl-tool-a0ab4d1211657525",
+     "function_name": "search",
+     "arguments": {
+      "query": "cannabis \"Avant Brands\" news 2021 2022"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-9de12fb56566408c",
+      "content": "<12384자 cf6484ad29c5082c>"
+     },
+     {
+      "source_call_id": "chatcmpl-tool-a0ab4d1211657525",
+      "content": "<11042자 f1946df403f3c2b0>"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 79325,
+    "completion_tokens": 75,
+    "cached_tokens": 72960
+   },
+   "extra": {
+    "studio": {
+     "response_id": "<45자 9da29ba6d4221f08>",
+     "request_tool_format": "native",
+     "request_tools": [
+      "search"
+     ],
+     "end": 1794970195.5087125,
+     "start": 1794970194.2010343
+    }
+   }
+  },
+  {
+   "step_id": 17,
+   "source": "agent",
+   "model_name": "litellm_proxy/example/glm-5.3-flash",
+   "message": "<233자 b751060ae911cb51>",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-87a279a278165605",
+     "function_name": "search",
+     "arguments": {
+      "query": "<44자 2c596fff40aa0cf2>"
+     }
+    },
+    {
+     "tool_call_id": "chatcmpl-tool-8177f815e75a75a1",
+     "function_name": "search",
+     "arguments": {
+      "query": "\"Auxly\" closure two facilities 2022"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-87a279a278165605",
+      "content": "<12282자 ddb47a111030627f>"
+     },
+     {
+      "source_call_id": "chatcmpl-tool-8177f815e75a75a1",
+      "content": "<12345자 967cfaddbebf94d5>"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 85041,
+    "completion_tokens": 92,
+    "cached_tokens": 79360
+   },
+   "extra": {
+    "studio": {
+     "response_id": "<45자 32cca9c57c0c671d>",
+     "request_tool_format": "native",
+     "request_tools": [
+      "search"
+     ],
+     "end": 1794970203.2278025,
+     "start": 1794970201.8556929
+    }
+   }
+  },
+  {
+   "step_id": 18,
+   "source": "agent",
+   "model_name": "litellm_proxy/example/glm-5.3-flash",
+   "message": "<501자 b5f2d3b52a118c48>",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-8c3217ea337d19d4",
+     "function_name": "search",
+     "arguments": {
+      "query": "\"Auxly\" board of directors \"Vikram Bawa\""
+     }
+    },
+    {
+     "tool_call_id": "chatcmpl-tool-9c7b5a197d0e9ab2",
+     "function_name": "search",
+     "arguments": {
+      "query": "<60자 abcdac4b59ed2813>"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-8c3217ea337d19d4",
+      "content": "<11116자 73ef3bb1ff643ed7>"
+     },
+     {
+      "source_call_id": "chatcmpl-tool-9c7b5a197d0e9ab2",
+      "content": "<11845자 99680ec3623cf2d4>"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 90792,
+    "completion_tokens": 320,
+    "cached_tokens": 85120
+   },
+   "extra": {
+    "studio": {
+     "response_id": "<45자 22eb689610b9f1eb>",
+     "request_tool_format": "native",
+     "request_tools": [
+      "search"
+     ],
+     "end": 1794970205.6014092,
+     "start": 1794970203.8220952
+    }
+   }
+  },
+  {
+   "step_id": 19,
+   "source": "agent",
+   "model_name": "litellm_proxy/example/glm-5.3-flash",
+   "message": "<120자 37ce1389e04c7feb>",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-8215dab85ff02d82",
+     "function_name": "search",
+     "arguments": {
+      "query": "<56자 855801007cbc1bc3>"
+     }
+    },
+    {
+     "tool_call_id": "chatcmpl-tool-abfd6ca96c762d3c",
+     "function_name": "search",
+     "arguments": {
+      "query": "<46자 67d5b3d8d6d8837f>"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-8215dab85ff02d82",
+      "content": "<12517자 8020356df30b4939>"
+     },
+     {
+      "source_call_id": "chatcmpl-tool-abfd6ca96c762d3c",
+      "content": "<11687자 d26cc72f1701d049>"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 96543,
+    "completion_tokens": 81,
+    "cached_tokens": 89600
+   },
+   "extra": {
+    "studio": {
+     "response_id": "<45자 b8ae740a3b5dd9e8>",
+     "request_tool_format": "native",
+     "request_tools": [
+      "search"
+     ],
+     "end": 1794970207.1565845,
+     "start": 1794970205.987556
+    }
+   }
+  },
+  {
+   "step_id": 20,
+   "source": "agent",
+   "model_name": "litellm_proxy/example/glm-5.3-flash",
+   "message": "<155자 6a8ef95c26c8fadd>",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-8a8a0e67d5304dda",
+     "function_name": "search",
+     "arguments": {
+      "query": "<52자 c78efcc8491abeec>"
+     }
+    },
+    {
+     "tool_call_id": "chatcmpl-tool-807c42c198ba15bd",
+     "function_name": "search",
+     "arguments": {
+      "query": "<81자 72859d3dada6e198>"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-8a8a0e67d5304dda",
+      "content": "<12062자 63c7a6c1db5ca24c>"
+     },
+     {
+      "source_call_id": "chatcmpl-tool-807c42c198ba15bd",
+      "content": "<12126자 5981639c433d4b92>"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 102275,
+    "completion_tokens": 84,
+    "cached_tokens": 95360
+   },
+   "extra": {
+    "studio": {
+     "response_id": "<45자 1f1fef0c38294512>",
+     "request_tool_format": "native",
+     "request_tools": [
+      "search"
+     ],
+     "end": 1794970209.1197941,
+     "start": 1794970207.9266899
+    }
+   }
+  },
+  {
+   "step_id": 21,
+   "source": "agent",
+   "model_name": "litellm_proxy/example/glm-5.3-flash",
+   "message": "<60자 08ffb5d309c2b20f>",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-a92f63de40a3d3c6",
+     "function_name": "search",
+     "arguments": {
+      "query": "<63자 2d0e521a5313abb6>"
+     }
+    },
+    {
+     "tool_call_id": "chatcmpl-tool-bff5483d9200db84",
+     "function_name": "search",
+     "arguments": {
+      "query": "\"Auxly\" \"About Us\" \"cannabis\" management"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-a92f63de40a3d3c6",
+      "content": "<12020자 e273e287608bb5e7>"
+     },
+     {
+      "source_call_id": "chatcmpl-tool-bff5483d9200db84",
+      "content": "<11775자 a2adddc26983f852>"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 107918,
+    "completion_tokens": 55,
+    "cached_tokens": 101120
+   },
+   "extra": {
+    "studio": {
+     "response_id": "<45자 48ccf007d17bc22c>",
+     "request_tool_format": "native",
+     "request_tools": [
+      "search"
+     ],
+     "end": 1794970212.328887,
+     "start": 1794970211.1807714
+    }
+   }
+  },
+  {
+   "step_id": 22,
+   "source": "agent",
+   "model_name": "litellm_proxy/example/glm-5.3-flash",
+   "message": "<185자 5fcaa32ade59b532>",
+   "tool_calls": [
+    {
+     "tool_call_id": "chatcmpl-tool-a7dd05bdf11b6662",
+     "function_name": "search",
+     "arguments": {
+      "query": "\"Auxly\" \"Mike Lickver\" president"
+     }
+    },
+    {
+     "tool_call_id": "chatcmpl-tool-bb0498b29548b155",
+     "function_name": "search",
+     "arguments": {
+      "query": "<46자 0310a3f719bb84ff>"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "chatcmpl-tool-a7dd05bdf11b6662",
+      "content": "<11742자 5a1033c9567e3e09>"
+     },
+     {
+      "source_call_id": "chatcmpl-tool-bb0498b29548b155",
+      "content": "<11765자 63d77259dfc80314>"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 113623,
+    "completion_tokens": 528,
+    "cached_tokens": 106880
+   },
+   "extra": {
+    "studio": {
+     "response_id": "<45자 663f8f350cd9df21>",
+     "request_tool_format": "native",
+     "request_tools": [
+      "search"
+     ],
+     "end": 1794970217.2391684,
+     "start": 1794970214.588577
+    }
+   }
+  },
+  {
+   "step_id": 23,
+   "source": "agent",
+   "model_name": "litellm_proxy/example/glm-5.3-flash",
+   "message": "<1686자 f00806fb351dacc3>",
+   "metrics": {
+    "prompt_tokens": 119352,
+    "completion_tokens": 842,
+    "cached_tokens": 112640
+   },
+   "extra": {
+    "studio": {
+     "response_id": "<45자 5411c3f13cd3f181>",
+     "request_tool_format": "native",
+     "request_tools": [
+      "search"
+     ],
+     "end": 1794970240.0037265,
+     "start": 1794970236.640678
+    }
+   }
+  }
+ ],
+ "notes": "<70자 83850ecffaf9ec1b>",
+ "final_metrics": {
+  "total_prompt_tokens": 1315823,
+  "total_completion_tokens": 9705,
+  "total_cached_tokens": 1178880,
+  "total_steps": 23
+ }
+}

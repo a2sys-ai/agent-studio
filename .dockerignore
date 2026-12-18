@@ -1,0 +1,20 @@
+.git
+.github
+# The SPA build reads the user guide pages from docs/guide.
+docs/*
+!docs/guide
+
+**/node_modules
+**/dist
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+frontend/openapi.json
+
+.env
+.env.*
+compose.yaml
+Makefile
+README.md
+CONTRIBUTING.md

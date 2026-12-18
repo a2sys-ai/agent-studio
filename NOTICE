@@ -1,0 +1,15 @@
+Agent Studio
+Copyright 2026 a2sys
+
+This product is licensed under the Apache License, Version 2.0.
+See the LICENSE file for the full license text.
+
+This product includes portions of the following projects, modified by the
+build-time patches in harbor/patches.
+
+Harbor 0.25.0 (https://github.com/harbor-framework/harbor)
+Licensed under the Apache License, Version 2.0.
+
+Kubernetes Python client 37.0.1 (https://github.com/kubernetes-client/python)
+Copyright 2014 The Kubernetes Authors.
+Licensed under the Apache License, Version 2.0.

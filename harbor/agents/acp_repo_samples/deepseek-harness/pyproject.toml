@@ -1,0 +1,6 @@
+[project]
+name = "deepseek-harness-acp"
+version = "0.1.0"
+description = "Runs the DeepSeek harness in its ACP profile, for the acp runtime"
+requires-python = ">=3.12"
+dependencies = ["deepseek-harness-runtime-bin==0.3.0rc2"]

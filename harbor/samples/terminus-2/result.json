@@ -1,0 +1,140 @@
+{
+ "id": "b6fd91c9-a0ee-4a87-90e5-d8049038236c",
+ "task_name": "terminal-bench/break-filter-js-from-html",
+ "trial_name": "break-filter-js-from-html__3zndxvA",
+ "trial_uri": "<84자 a7dc217104facb9a>",
+ "task_id": {
+  "org": "terminal-bench",
+  "name": "break-filter-js-from-html",
+  "ref": "<71자 ecad9e0600070fd4>"
+ },
+ "source": "terminal-bench/terminal-bench-2-1",
+ "task_checksum": "<64자 a9893a5962df2918>",
+ "config": {
+  "task": {
+   "path": null,
+   "git_url": null,
+   "git_commit_id": null,
+   "name": "terminal-bench/break-filter-js-from-html",
+   "ref": "<71자 ecad9e0600070fd4>",
+   "overwrite": false,
+   "download_dir": null,
+   "source": "terminal-bench/terminal-bench-2-1"
+  },
+  "trial_name": "break-filter-js-from-html__3zndxvA",
+  "trials_dir": "<42자 c4aa3518043e3a24>",
+  "install_only": false,
+  "timeout_multiplier": 1.0,
+  "agent_timeout_multiplier": null,
+  "verifier_timeout_multiplier": null,
+  "agent_setup_timeout_multiplier": null,
+  "environment_build_timeout_multiplier": null,
+  "agent": {
+   "name": "terminus-2",
+   "import_path": null,
+   "model_name": "litellm_proxy/z-ai/glm-5.2",
+   "n_concurrent": null,
+   "concurrency_group": null,
+   "skills": [],
+   "override_timeout_sec": null,
+   "override_setup_timeout_sec": null,
+   "max_timeout_sec": null,
+   "resume_trajectory": false,
+   "load_trajectory": null,
+   "extra_allowed_hosts": [],
+   "kwargs": {},
+   "mcp_servers": []
+  },
+  "environment": {
+   "type": "gke",
+   "import_path": null,
+   "force_build": false,
+   "delete": true,
+   "cpu_enforcement_policy": "auto",
+   "memory_enforcement_policy": "auto",
+   "override_cpus": null,
+   "override_memory_mb": null,
+   "override_storage_mb": null,
+   "override_gpus": null,
+   "override_tpu": null,
+   "mounts": null,
+   "extra_docker_compose": [],
+   "kwargs": {
+    "project_id": "example-project",
+    "cluster_name": "devops-dev",
+    "region": "asia-northeast3",
+    "namespace": "bench",
+    "registry_location": "asia-northeast3",
+    "registry_name": "agent-studio-tasks"
+   },
+   "extra_allowed_hosts": []
+  },
+  "verifier": {
+   "override_timeout_sec": null,
+   "max_timeout_sec": null,
+   "disable": false
+  },
+  "artifacts": [],
+  "extra_instruction_paths": [],
+  "job_id": "15e49b5d-e9d4-4e42-956e-8cd633ce1f3f",
+  "source_trial": null
+ },
+ "agent_info": {
+  "name": "terminus-2",
+  "version": "2.0.0",
+  "model_info": {
+   "name": "z-ai/glm-5.2",
+   "provider": "litellm_proxy"
+  }
+ },
+ "agent_result": {
+  "n_input_tokens": 62701,
+  "n_cache_tokens": 51328,
+  "n_output_tokens": 25382,
+  "cost_usd": 0.13530219999999998,
+  "rollout_details": [],
+  "metadata": {
+   "n_episodes": 11,
+   "api_request_times_msec": [
+    7364.469766616821,
+    59678.2603263855,
+    19819.846868515015,
+    10512.631177902222,
+    42856.87565803528,
+    177036.54623031616,
+    117871.91700935364,
+    95355.39627075195,
+    15153.815746307373,
+    2169.978380203247,
+    2625.779628753662
+   ],
+   "summarization_count": 0
+  }
+ },
+ "verifier_result": {
+  "rewards": {
+   "reward": 1.0
+  }
+ },
+ "verifier_environment_mode": "shared",
+ "exception_info": null,
+ "started_at": "2026-10-03T13:21:43.047910Z",
+ "finished_at": "2026-10-03T13:37:33.728154Z",
+ "environment_setup": {
+  "started_at": "2026-10-03T13:21:44.180818Z",
+  "finished_at": "2026-10-03T13:23:22.346821Z"
+ },
+ "agent_setup": {
+  "started_at": "2026-10-03T13:23:22.346851Z",
+  "finished_at": "2026-10-03T13:25:22.768918Z"
+ },
+ "agent_execution": {
+  "started_at": "2026-10-03T13:25:22.769221Z",
+  "finished_at": "2026-10-03T13:37:21.384316Z"
+ },
+ "verifier": {
+  "started_at": "2026-10-03T13:37:22.940856Z",
+  "finished_at": "2026-10-03T13:37:32.588776Z"
+ },
+ "step_results": null
+}

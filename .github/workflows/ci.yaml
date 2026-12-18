@@ -1,0 +1,249 @@
+name: ci
+
+# Backend and frontend require build manifests and always execute their checks.
+on:
+  pull_request:
+    branches: [oss/main, main]
+  push:
+    branches: [oss/main, main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  secrets:
+    # Fails when a commit adds a key or token. A pull request scans the commits it adds, and a
+    # push scans the whole history of oss/main. False positives go in .gitleaks.toml, and
+    # found values are printed as REDACTED.
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+      # Empty on a push.
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      # Only the history of the scanned commits; fetch-depth 0 would bring every branch.
+      - run: git fetch --no-tags --unshallow origin ${BASE_SHA:+"$BASE_SHA"} "$HEAD_SHA"
+      - run: |
+          curl -sSfL -o "$RUNNER_TEMP/gitleaks.tar.gz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "$GITLEAKS_SHA256  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          echo "GITLEAKS=$RUNNER_TEMP/gitleaks" >> "$GITHUB_ENV"
+      - run: sh .github/scripts/test_scan_secrets.sh
+      - run: .github/scripts/scan-secrets.sh "$HEAD_SHA" "$BASE_SHA"
+
+  verify-install:
+    # The verdicts of scripts/verify-install.py, against a stand-in for the API.
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest scripts/test_verify_install.py
+
+  compose:
+    # The Docker Compose install: the file parses, the key scripts keep their keys, an
+    # install on the runner's Docker engine comes up, the uninstall script keeps or
+    # deletes the data as asked, and an install with Runs on brings up k3s ready for Runs.
+    # Building the server and runner images takes most of the time.
+    timeout-minutes: 50
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose -f deploy/compose/compose.yaml config --quiet
+      - run: sh .github/scripts/test_compose_config.sh
+      - run: sh .github/scripts/test_compose_keys.sh
+      # As root, like the keys service, which hands the key files to the server's user.
+      - run: sudo sh .github/scripts/test_compose_keys.sh
+      - run: sh .github/scripts/test_compose_install.sh
+      - run: sh .github/scripts/test_compose_uninstall.sh
+      - run: sh .github/scripts/test_compose_runs.sh
+
+  helm:
+    # Lints the Helm chart, checks what it renders with several values, and checks on a
+    # kind cluster that generated keys survive upgrades, that the uninstall script keeps
+    # or deletes the data as asked, and what the server and runner ServiceAccounts may do
+    # when Runs are on. The uninstall check waits for PostgreSQL pods to start.
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.19.0
+      - run: sh deploy/helm/test-chart.sh
+      - uses: helm/kind-action@v1
+      - run: sh deploy/helm/test-chart-upgrade.sh
+      - run: sh deploy/helm/test-uninstall.sh
+      - run: sh deploy/helm/test-runs.sh
+
+  # Backend-side tests run as parallel jobs to finish sooner.
+  backend:
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    container: ghcr.io/astral-sh/uv:0.11.26-python3.12-trixie
+    # tests/conftest.py implements --shard.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    # Each shard reports `passed` under its own name once its tests pass, and backend-required
+    # checks one per shard. GitHub documents how matrix outputs combine but not how one failing
+    # shard sets the matrix result. List one output per shard: an unlisted shard fails the check.
+    outputs:
+      shard_1: ${{ steps.passed.outputs.shard_1 }}
+      shard_2: ${{ steps.passed.outputs.shard_2 }}
+      shards: ${{ steps.passed.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: test -f backend/pyproject.toml
+      - run: make install-backend-ci
+      - if: matrix.shard == 1
+        run: make lint-backend
+      # The tests share a step with the output, so a shard reports passed only when its tests pass.
+      - id: passed
+        run: |
+          make test-backend ARGS=--shard=${{ matrix.shard }}/${{ strategy.job-total }}
+          echo "shard_${{ matrix.shard }}=passed" >> "$GITHUB_OUTPUT"
+          echo "shards=${{ strategy.job-total }}" >> "$GITHUB_OUTPUT"
+
+  harbor:
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    container: ghcr.io/astral-sh/uv:0.11.26-python3.12-trixie
+    steps:
+      - uses: actions/checkout@v4
+      - run: make install-backend-ci
+      - run: make lint-harbor
+      # Node-based harbor tests skip without node; match the task container's Node version.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: make test-harbor
+
+  fork:
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    container: ghcr.io/astral-sh/uv:0.11.26-python3.12-trixie
+    steps:
+      - uses: actions/checkout@v4
+      - run: make install-backend-ci
+      - run: make test-fork
+
+  backend-integration:
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    container: ghcr.io/astral-sh/uv:0.11.26-python3.12-trixie
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: studio
+          POSTGRES_PASSWORD: studio
+          POSTGRES_DB: studio_local
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U studio -d studio_local"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      # Makes the postgres_engine fixture fail, not skip, when it cannot connect.
+      TEST_DATABASE_URL: postgresql+asyncpg://studio:studio@postgres:5432/studio_local
+      PYTEST_ADDOPTS: -rs
+    steps:
+      - uses: actions/checkout@v4
+      - run: make install-backend-ci
+      - run: make test-integration
+
+  # The oss/main branch rule requires a check named `backend`, and the matrix above reports
+  # `backend (1)` and `backend (2)` instead. This job carries that name and passes only when every
+  # backend-side job succeeded. `always()` keeps it from being skipped, and so reported as passing,
+  # when a job it needs fails, is cancelled or is skipped.
+  backend-required:
+    name: backend
+    if: always()
+    needs: [backend, harbor, fork, backend-integration]
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          BACKEND: ${{ needs.backend.result }}
+          HARBOR: ${{ needs.harbor.result }}
+          FORK: ${{ needs.fork.result }}
+          BACKEND_INTEGRATION: ${{ needs.backend-integration.result }}
+          BACKEND_OUTPUTS: ${{ toJSON(needs.backend.outputs) }}
+        run: |
+          echo "backend=$BACKEND harbor=$HARBOR fork=$FORK backend-integration=$BACKEND_INTEGRATION"
+          echo "backend outputs: $BACKEND_OUTPUTS"
+          for result in "$BACKEND" "$HARBOR" "$FORK" "$BACKEND_INTEGRATION"; do
+            [ "$result" = success ] || exit 1
+          done
+          shards=$(jq -r '.shards // empty' <<< "$BACKEND_OUTPUTS")
+          [[ "$shards" =~ ^[1-9][0-9]*$ ]] || { echo "backend did not report its shard count"; exit 1; }
+          for shard in $(seq 1 "$shards"); do
+            passed=$(jq -r --arg key "shard_$shard" '.[$key] // empty' <<< "$BACKEND_OUTPUTS")
+            [ "$passed" = passed ] || { echo "backend shard $shard did not report passed"; exit 1; }
+          done
+
+  scenarios:
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    container: ghcr.io/astral-sh/uv:0.11.26-python3.12-trixie
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: studio
+          POSTGRES_PASSWORD: studio
+          POSTGRES_DB: studio_scenarios
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U studio -d studio_scenarios"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      TEST_DATABASE_URL: postgresql+asyncpg://studio:studio@postgres:5432/studio_scenarios
+    steps:
+      - uses: actions/checkout@v4
+      - run: make install-backend-ci
+      - name: Apply migrations outside expected-failure tests
+        working-directory: backend
+        run: |
+          ENV=local DATABASE_URL="$TEST_DATABASE_URL" uv run alembic upgrade head
+      - run: make test-scenarios
+
+  frontend:
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    container: node:24-bookworm
+    steps:
+      - uses: actions/checkout@v4
+      - run: test -f frontend/package.json
+      - run: make install-frontend-ci
+      - run: make lint-frontend
+      - run: make test-frontend
+      - run: make build
+
+  runner-image:
+    # Builds the runner image without pushing it.
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # backend/src/studio/fork/ goes in as the named context that the Dockerfile's `COPY --from=fork` reads.
+      - name: Build
+        run: docker buildx build --build-context fork=backend/src/studio/fork --platform linux/amd64 harbor
+      - name: Build without gcloud
+        run: docker buildx build --build-context fork=backend/src/studio/fork --platform linux/amd64 --build-arg GCLOUD=false harbor

@@ -1,0 +1,92 @@
+# Included by compose.yaml when STUDIO_RUNS=k3s: a single-node k3s cluster that runs the Runs
+# the server submits, the runner image it runs them with, and the volume their results stay in.
+# Not a Compose file of its own: start it through compose.yaml. See README.md "Runs".
+
+services:
+  k3s:
+    # A fixed Kubernetes version: `latest` would change it on any pull.
+    image: rancher/k3s:v1.34.1-k3s1
+    # k3s runs containerd and the kubelet inside this container.
+    privileged: true
+    restart: unless-stopped
+    # Keeps the node name across `down` and `up`, so the stored cluster finds its node again.
+    hostname: k3s
+    # The node IP is an address of its own, the same on every start. Docker may give the container
+    # another address after `down` and `up` or a reboot, and k3s's network policy controller then
+    # fails to start on the stored node's old address. 192.0.2.0/24 is reserved for documentation
+    # and never routed. `exec` keeps k3s as the container's first process.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        ip addr show dev eth0 | grep -q ' 192.0.2.10/32 ' || ip addr add 192.0.2.10/32 dev eth0
+        exec /bin/k3s server \
+          --node-ip=192.0.2.10 \
+          --tls-san=k3s \
+          --disable=traefik,servicelb,metrics-server,local-storage
+    tmpfs:
+      - /run
+      - /var/run
+      - /var/lib/cni
+      - /var/log
+    ulimits:
+      nproc: 65535
+      nofile:
+        soft: 65535
+        hard: 65535
+    volumes:
+      # Cluster state and pulled task images, kept across `down` and `up`. Named so that no
+      # anonymous volume is left behind by each `down`.
+      - k3s-data:/var/lib/rancher/k3s
+      - k3s-kubelet:/var/lib/kubelet
+      # The results volume at K8S_JOB_STORAGE_MOUNT_PATH (k3s.env). Its PersistentVolume
+      # (init-k3s.sh) points at this path.
+      - runs:/var/lib/agent-studio/runs
+    healthcheck:
+      # The API server and containerd, which runs-init loads the runner image into.
+      test: ["CMD-SHELL", "kubectl get --raw /readyz >/dev/null && crictl info >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 10s
+
+  # Builds the runner image, then exits. There is no published runner image to pull yet.
+  runner-image:
+    build:
+      context: ../../../harbor
+      dockerfile: Dockerfile
+      additional_contexts:
+        fork: ../../../backend/src/studio/fork
+      args:
+        GCLOUD: "false"
+    # Must be HARBOR_JOB_IMAGE in k3s.env.
+    image: agent-studio-runner:local
+    restart: "no"
+    network_mode: none
+    entrypoint: ["true"]
+
+  # On every `up`: loads the runner image into k3s, creates what Runs need in k3s, and writes
+  # the kubeconfig the server uses. Talks to the Docker engine to reach the k3s container.
+  runs-init:
+    image: docker:29.10.2-cli
+    restart: "no"
+    depends_on:
+      k3s:
+        condition: service_healthy
+      runner-image:
+        condition: service_completed_successfully
+    # The names to create objects under, the image to load and where to write the kubeconfig.
+    env_file: ./k3s.env
+    environment:
+      COMPOSE_PROJECT: ${COMPOSE_PROJECT_NAME}
+    entrypoint: ["sh", "/opt/agent-studio/init-k3s.sh"]
+    volumes:
+      - ${DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
+      - kubeconfig:/kubeconfig
+      - ./init-k3s.sh:/opt/agent-studio/init-k3s.sh:ro,z
+
+volumes:
+  k3s-data:
+  k3s-kubelet:
+  # Results and spans of every Run. Kept by `docker compose down`, like postgres-data.
+  runs:
+  kubeconfig:

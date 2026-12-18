@@ -1,0 +1,64 @@
+    async def download_dir(self, source_dir: str, target_dir: Path | str):
+        """Download directory from pod."""
+        if self._compose_mode:
+            assert self._dind is not None
+            return await self._dind.download_dir(source_dir, target_dir)
+
+        await self._ensure_client()
+
+        target_dir = Path(target_dir)
+        target_dir.mkdir(parents=True, exist_ok=True)
+
+        exec_command = ["sh", "-c", f"cd {source_dir} && tar cf - ."]
+
+        try:
+            resp = await asyncio.to_thread(
+                stream,
+                self._api.connect_get_namespaced_pod_exec,
+                self.pod_name,
+                self.namespace,
+                command=exec_command,
+                stderr=True,
+                stdin=False,
+                stdout=True,
+                tty=False,
+                _preload_content=False,
+            )
+        except ApiException as e:
+            if e.status == 404:
+                raise RuntimeError(f"Pod {self.pod_name} not found (404).")
+            elif e.status == 500:
+                raise RuntimeError(f"Pod {self.pod_name} is in an error state (500).")
+            raise
+
+        tar_data = b""
+        stderr_data = ""
+        while resp.is_open():
+            resp.update(timeout=1)
+            if resp.peek_stdout():
+                data = resp.read_stdout()
+                if isinstance(data, str):
+                    data = data.encode("utf-8", errors="surrogateescape")
+                tar_data += data
+            if resp.peek_stderr():
+                stderr_data += resp.read_stderr()
+
+        if stderr_data and (
+            "No such file or directory" in stderr_data or "cannot cd" in stderr_data
+        ):
+            raise RuntimeError(
+                f"Failed to access directory {source_dir} in pod {self.pod_name}: {stderr_data.strip()}"
+            )
+
+        if not tar_data:
+            raise RuntimeError(
+                f"No data received when downloading {source_dir} from pod {self.pod_name}."
+            )
+
+        try:
+            extract_dir_from_bytes(tar_data, target_dir)
+        except tarfile.TarError as e:
+            raise RuntimeError(
+                f"Failed to extract directory {source_dir} from pod {self.pod_name}: {e}"
+            )
+

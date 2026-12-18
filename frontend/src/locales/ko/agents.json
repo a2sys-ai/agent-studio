@@ -1,0 +1,6 @@
+{
+  "agentForm": {
+    "packageDirHint": "Repository 안에서 Agent 패키지가 있는 경로입니다. 비우면 repository 루트를 사용합니다.",
+    "entryFileHint": "Package Dir 기준으로 실행할 파일입니다. 비우면 main.py를 사용하며, repository에 [project.scripts]가 있으면 [project.scripts]가 우선 적용됩니다."
+  }
+}

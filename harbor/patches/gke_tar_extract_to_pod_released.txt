@@ -1,0 +1,21 @@
+    async def _tar_extract_to_pod(
+        self, tar_buffer: io.BytesIO, target_dir: str
+    ) -> None:
+        """Pipe a tar stream into ``tar xf -`` in the dind container."""
+        env = self._env
+        resp = await asyncio.to_thread(
+            stream,
+            env._api.connect_get_namespaced_pod_exec,
+            env.pod_name,
+            env.namespace,
+            container=self._DIND_CONTAINER,
+            command=["tar", "xf", "-", "-C", target_dir],
+            stderr=True,
+            stdin=True,
+            stdout=True,
+            tty=False,
+            _preload_content=False,
+        )
+        resp.write_stdin(tar_buffer.read())
+        resp.run_forever(timeout=1)
+        resp.close()

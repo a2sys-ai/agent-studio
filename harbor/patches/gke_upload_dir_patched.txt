@@ -1,0 +1,60 @@
+    async def upload_dir(self, source_dir: Path | str, target_dir: str):
+        """Upload directory using kubectl cp equivalent."""
+        if self._compose_mode:
+            assert self._dind is not None
+            return await self._dind.upload_dir(source_dir, target_dir)
+
+        await self._ensure_client()
+
+        await self._wait_for_container_exec_ready()
+
+        source_dir = Path(source_dir)
+        if not source_dir.is_dir():
+            self.logger.warning(f"No files to upload from {source_dir}")
+            return
+
+        # Pack the whole tree (preserves permissions, symlinks, and empty
+        # directories) instead of adding regular files one by one.
+        # Patched: the tar is never held in memory. The size is counted first, packing happens
+        # while sending.
+        tar = GKEEnvironment._DirTar(source_dir)
+        tar_size = tar.size
+
+        mkdir_result = await self.exec(f"mkdir -p {target_dir}", user="root")
+        if mkdir_result.return_code != 0:
+            raise RuntimeError(
+                f"Failed to create target directory {target_dir}: {mkdir_result.stderr}"
+            )
+
+        exec_command = self._tar_extract_command(tar_size, target_dir)
+
+        try:
+            resp = await asyncio.to_thread(
+                stream,
+                self._api.connect_get_namespaced_pod_exec,
+                self.pod_name,
+                self.namespace,
+                command=exec_command,
+                stderr=True,
+                stdin=True,
+                stdout=True,
+                tty=False,
+                _preload_content=False,
+            )
+        except ApiException as e:
+            if e.status == 500:
+                raise RuntimeError(
+                    f"Pod {self.pod_name} returned 500 error during upload."
+                )
+            raise
+
+        await asyncio.to_thread(
+            self._write_tar_and_wait,
+            resp,
+            tar,
+            self.pod_name,
+            target_dir,
+        )
+        self.logger.debug(
+            f"Successfully uploaded {source_dir} ({tar_size} bytes) to {target_dir}"
+        )

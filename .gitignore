@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+dist/
+
+frontend/openapi.json
+
+.env
+.env.*
+!.env.example
+!.env.smoke.example
+
+.DS_Store
+.idea/
+.vscode/
+
+.claude/settings.local.json
+
+.playwright-mcp/
+
+.codex-*/
+
+# superlite: dependency, build and cache folders
+.superlite/
+Thumbs.db
+*.swp
+coverage/
+*.tsbuildinfo
+venv/
+*.pyc
+.mypy_cache/
+*.egg-info/
+build/

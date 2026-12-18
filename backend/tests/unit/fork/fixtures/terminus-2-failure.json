@@ -1,0 +1,301 @@
+[
+ {
+  "schema_version": "ATIF-v1.7",
+  "session_id": "<36자 34827447b3a5e571>",
+  "agent": {
+   "name": "terminus-2",
+   "version": "<5자 f22abd6773ab2328>",
+   "model_name": "<39자 ef939ad46ca4197b>",
+   "extra": {
+    "parser": "<4자 02bd175f32972037>"
+   }
+  },
+  "steps": [
+   {
+    "step_id": 1,
+    "timestamp": "2026-10-07T12:56:03.355909+00:00",
+    "source": "user",
+    "message": "<4032자 3e6f700ae8ce97a5>"
+   },
+   {
+    "step_id": 2,
+    "timestamp": "2026-10-07T12:56:13.523318+00:00",
+    "source": "agent",
+    "model_name": "<39자 ef939ad46ca4197b>",
+    "message": "<276자 24eab6e5936c2695>",
+    "reasoning_content": "<273자 452c020bc2bfa401>",
+    "tool_calls": [
+     {
+      "tool_call_id": "call_0_1",
+      "function_name": "bash_command",
+      "arguments": {
+       "keystrokes": "<66자 1930a289922ccd94>",
+       "duration": 0.1
+      }
+     },
+     {
+      "tool_call_id": "call_0_2",
+      "function_name": "bash_command",
+      "arguments": {
+       "keystrokes": "<25자 eaead1e2aad8a976>",
+       "duration": 0.1
+      }
+     }
+    ],
+    "observation": {
+     "results": [
+      {
+       "content": "<8731자 3d1f68cbb29366fa>"
+      }
+     ]
+    },
+    "metrics": {
+     "prompt_tokens": 968,
+     "completion_tokens": 207
+    }
+   },
+   {
+    "step_id": 3,
+    "timestamp": "2026-10-07T12:56:28.725263+00:00",
+    "source": "agent",
+    "model_name": "<39자 ef939ad46ca4197b>",
+    "message": "<677자 506b222ad79d80f0>",
+    "reasoning_content": "<4463자 19427ad3d39c6f13>",
+    "tool_calls": [
+     {
+      "tool_call_id": "call_1_1",
+      "function_name": "bash_command",
+      "arguments": {
+       "keystrokes": "<245자 23f56920c70b28d8>",
+       "duration": 2.0
+      }
+     }
+    ],
+    "observation": {
+     "results": [
+      {
+       "source_call_id": "call_1_1",
+       "content": "<1350자 0bae5e535009cf22>"
+      }
+     ]
+    },
+    "metrics": {
+     "prompt_tokens": 3595,
+     "completion_tokens": 1384
+    }
+   },
+   {
+    "step_id": 4,
+    "timestamp": "2026-10-07T12:56:37.010705+00:00",
+    "source": "agent",
+    "model_name": "<39자 ef939ad46ca4197b>",
+    "message": "<461자 4216a8b12000c50e>",
+    "reasoning_content": "<406자 49cc533f0bf4c33d>",
+    "tool_calls": [
+     {
+      "tool_call_id": "call_2_1",
+      "function_name": "bash_command",
+      "arguments": {
+       "keystrokes": "",
+       "duration": 5.0
+      }
+     }
+    ],
+    "observation": {
+     "results": [
+      {
+       "source_call_id": "call_2_1",
+       "content": "<302자 4e76bb32ebcbb9cf>"
+      }
+     ]
+    },
+    "metrics": {
+     "prompt_tokens": 4259,
+     "completion_tokens": 259,
+     "cached_tokens": 2176
+    }
+   },
+   {
+    "step_id": 5,
+    "timestamp": "2026-10-07T12:57:04.247341+00:00",
+    "source": "agent",
+    "model_name": "<39자 ef939ad46ca4197b>",
+    "message": "<556자 a8916441ecc87963>",
+    "reasoning_content": "<4320자 17855e1e1b3edae1>",
+    "tool_calls": [
+     {
+      "tool_call_id": "call_3_1",
+      "function_name": "bash_command",
+      "arguments": {
+       "keystrokes": "<79자 270ed90cb6fe62bf>",
+       "duration": 1.0
+      }
+     },
+     {
+      "tool_call_id": "call_3_2",
+      "function_name": "bash_command",
+      "arguments": {
+       "keystrokes": "<1047자 237283ae3eb95937>",
+       "duration": 10.0
+      }
+     }
+    ],
+    "observation": {
+     "results": [
+      {
+       "content": "<3616자 9e5dbaa2107d9fd3>"
+      }
+     ]
+    },
+    "metrics": {
+     "prompt_tokens": 4494,
+     "completion_tokens": 1685,
+     "cached_tokens": 2176
+    }
+   },
+   {
+    "step_id": 6,
+    "timestamp": "2026-10-07T12:57:21.031997+00:00",
+    "source": "agent",
+    "model_name": "<39자 ef939ad46ca4197b>",
+    "message": "<697자 dbeddf3d50f43599>",
+    "reasoning_content": "<1711자 a12e60f0183e79fd>",
+    "tool_calls": [
+     {
+      "tool_call_id": "call_4_1",
+      "function_name": "bash_command",
+      "arguments": {
+       "keystrokes": "<90자 1e91a41a8f4ffdc6>",
+       "duration": 0.1
+      }
+     },
+     {
+      "tool_call_id": "call_4_2",
+      "function_name": "bash_command",
+      "arguments": {
+       "keystrokes": "<221자 420358e1682e5fbd>",
+       "duration": 10.0
+      }
+     }
+    ],
+    "observation": {
+     "results": [
+      {
+       "content": "<10068자 13a4c20f867fbb7a>"
+      }
+     ]
+    },
+    "metrics": {
+     "prompt_tokens": 6568,
+     "completion_tokens": 717,
+     "cached_tokens": 4352
+    }
+   },
+   {
+    "step_id": 7,
+    "timestamp": "2026-10-07T12:57:39.507614+00:00",
+    "source": "agent",
+    "model_name": "<39자 ef939ad46ca4197b>",
+    "message": "<489자 a6841aee48283412>",
+    "reasoning_content": "<1938자 b2b5f0b2b2afd500>",
+    "tool_calls": [
+     {
+      "tool_call_id": "call_5_1",
+      "function_name": "bash_command",
+      "arguments": {
+       "keystrokes": "<48자 1d8a44293c0c6e07>",
+       "duration": 0.1
+      }
+     },
+     {
+      "tool_call_id": "call_5_2",
+      "function_name": "bash_command",
+      "arguments": {
+       "keystrokes": "<46자 6f2c037f20ed0a0a>",
+       "duration": 0.1
+      }
+     },
+     {
+      "tool_call_id": "call_5_3",
+      "function_name": "bash_command",
+      "arguments": {
+       "keystrokes": "<140자 3c9847c81ea86153>",
+       "duration": 10.0
+      }
+     }
+    ],
+    "observation": {
+     "results": [
+      {
+       "content": "<1650자 7866e7e705ee3cc6>"
+      }
+     ]
+    },
+    "metrics": {
+     "prompt_tokens": 10340,
+     "completion_tokens": 743,
+     "cached_tokens": 6528
+    }
+   },
+   {
+    "step_id": 8,
+    "timestamp": "2026-10-07T12:57:42.812300+00:00",
+    "source": "agent",
+    "model_name": "<39자 ef939ad46ca4197b>",
+    "message": "<272자 ae165ad486c66655>",
+    "reasoning_content": "<917자 250e014711612f39>",
+    "tool_calls": [
+     {
+      "tool_call_id": "call_6_task_complete",
+      "function_name": "mark_task_complete",
+      "arguments": {}
+     }
+    ],
+    "observation": {
+     "results": [
+      {
+       "content": "<311자 540cbc801c2ae0de>"
+      }
+     ]
+    },
+    "metrics": {
+     "prompt_tokens": 11196,
+     "completion_tokens": 274,
+     "cached_tokens": 8704
+    }
+   },
+   {
+    "step_id": 9,
+    "timestamp": "2026-10-07T12:57:45.034508+00:00",
+    "source": "agent",
+    "model_name": "<39자 ef939ad46ca4197b>",
+    "message": "<252자 212f70705e52fd03>",
+    "reasoning_content": "<299자 02d89fd8f802c42b>",
+    "tool_calls": [
+     {
+      "tool_call_id": "call_7_task_complete",
+      "function_name": "mark_task_complete",
+      "arguments": {}
+     }
+    ],
+    "observation": {
+     "results": [
+      {
+       "content": "<68자 0db93cdcb622f3b2>"
+      }
+     ]
+    },
+    "metrics": {
+     "prompt_tokens": 11369,
+     "completion_tokens": 148,
+     "cached_tokens": 10880
+    }
+   }
+  ],
+  "final_metrics": {
+   "total_prompt_tokens": 52789,
+   "total_completion_tokens": 5417,
+   "total_cached_tokens": 34816
+  }
+ }
+]

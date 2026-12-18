@@ -1,0 +1,184 @@
+# Default values for the agent-studio chart.
+# Every value below works without a change except publicBaseUrl, which the server
+# needs before it starts (see README.md).
+
+# -- Overrides the chart name in resource names.
+nameOverride: ""
+# -- Overrides the full resource name prefix (release name and chart name).
+fullnameOverride: ""
+
+# -- Server environment name, passed to the server as ENV.
+# `local` and `demo` keep data in a throwaway SQLite file and skip the startup checks,
+# so a Helm install uses a deployed environment: dev, staging or production.
+env: production
+
+image:
+  # -- Server image built from the repository root Dockerfile.
+  repository: agent-studio
+  # -- Image tag. Empty means the chart appVersion. Quote a numeric tag ("1.10"), or pass it
+  # with --set-string: the chart refuses a number or a boolean.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+# -- Secrets for pulling the server image from a private registry.
+imagePullSecrets: []
+
+# -- Server replicas. Every replica runs the migration in its init container;
+# keep 1 for the first install so two migrations do not race.
+replicaCount: 1
+
+# -- Public URL people open in the browser, such as https://studio.example.com.
+# The server builds the sign-in redirect URIs from it and refuses to start without it.
+publicBaseUrl: ""
+
+google:
+  # -- Google OAuth client ID. Set it with clientSecret to turn on Google sign-in;
+  # leave both empty to keep Google sign-in off.
+  clientId: ""
+  # -- Google OAuth client secret. Stored in the chart's Secret.
+  clientSecret: ""
+  # -- Google Workspace domain whose Google accounts may sign in: a bare lowercase domain
+  # such as example.com. Empty lets every Google account sign in and become a member.
+  # It also limits password sign-up to addresses at that domain.
+  allowedEmailDomain: ""
+
+auth:
+  # -- Key that signs login sessions, at least 32 characters.
+  # Empty: the chart generates one on the first install and keeps it on every upgrade.
+  # Set it when you move an existing installation here, or everyone is signed out.
+  sessionSecret: ""
+  # -- Fernet key (urlsafe base64 of 32 bytes, 44 characters) that encrypts stored API keys.
+  # Empty: the chart generates one on the first install and keeps it on every upgrade.
+  # Set it when you move an existing installation here, or stored API keys cannot be decrypted.
+  # Generate one with:
+  #   python3 -c "import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())"
+  encryptionKey: ""
+
+initialAdmin:
+  # -- Email of the first admin, who signs in with email and password. Set it with password,
+  # or leave both empty to create no account. See README.md for how to recover the password.
+  email: ""
+  # -- Password of the first admin, at least 12 characters. Stored in a Secret of its own,
+  # named like the server with -initial-admin. Changing it and upgrading sets the account's
+  # password again, unlocks it and signs it out everywhere.
+  password: ""
+
+github:
+  # -- GitHub token the server reads repositories with: branches, commits and agent files.
+  # Stored in a Secret of its own, named like the server with -github, which helm uninstall deletes.
+  # Optional, but recommended even for public repositories only:
+  # without it GitHub allows 60 requests an hour from the server's IP address.
+  # Use a read-only token; every signed-in user can read what it can read (see README.md).
+  # Removing it on helm upgrade deletes that Secret and restarts the server.
+  token: ""
+
+# -- Private hosts that an API key's Base URL may point to, comma separated: host names,
+# IP addresses or CIDR ranges, such as "localhost,10.0.0.0/24". Empty refuses every loopback,
+# link-local and private address, because registering a key sends a check request from the
+# server to it. List the host of a model server on your network, such as a LiteLLM gateway.
+allowedPrivateLlmHosts: ""
+
+# -- Server log level.
+logLevel: INFO
+
+# -- Where Report an issue in the user menu goes. Unset opens the bug report form on GitHub with
+# the version filled in. Set another http(s) address when your users report problems somewhere
+# else, or "" to hide the entry.
+issueReportUrl:
+
+# -- Extra environment variables for the server and its migration, as a list of EnvVar objects.
+# For example, to remove Sign up from the login screen:
+#   extraEnv:
+#     - name: PASSWORD_SIGNUP_ENABLED
+#       value: "false"
+extraEnv: []
+
+service:
+  type: ClusterIP
+  port: 8000
+
+ingress:
+  # -- Expose the server through an Ingress.
+  enabled: false
+  className: ""
+  annotations: {}
+  # -- Host name, such as studio.example.com.
+  host: ""
+  # -- TLS secret for the host. Empty means no TLS section.
+  tlsSecretName: ""
+
+# -- Server container resources.
+resources: {}
+  # requests:
+  #   cpu: 100m
+  #   memory: 512Mi
+  # limits:
+  #   memory: 1Gi
+
+# -- Migration init container resources.
+migration:
+  resources: {}
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+podAnnotations: {}
+
+runs:
+  # -- Runner image, with its tag, built from harbor/Dockerfile with --build-arg GCLOUD=false,
+  # such as registry.example.com/harbor-runner:0.1.0. Empty leaves Runs off: the server cannot
+  # submit a Run, and the chart creates no ServiceAccount, Role or results volume.
+  # Setting it makes the server start a runner Job for each Run in the release's namespace,
+  # whose task pods run in the same namespace (see README.md).
+  runnerImage: ""
+  # -- Volume the runners write each Run's results and spans to, and the server reads them from.
+  storage:
+    # -- Name of an existing PersistentVolumeClaim in the release's namespace to use instead
+    # of the one the chart creates. The size, storage class and access modes below then do nothing.
+    existingClaim: ""
+    size: 20Gi
+    # -- Storage class for the volume. Empty means the cluster default.
+    storageClass: ""
+    # -- The server pod and every running runner pod mount the volume at once. ReadWriteOnce
+    # works only while they all run on one node; on a cluster with more nodes use a storage
+    # class that offers ReadWriteMany (see README.md). Kubernetes does not let the access modes
+    # or the storage class of a claim change after it is created.
+    accessModes:
+      - ReadWriteOnce
+    # -- Absolute path where the server pod and the runner pods mount the volume.
+    # An empty size, access mode list or path means the default shown here.
+    mountPath: /var/lib/agent-studio/runs
+
+# -- External PostgreSQL. When url is set, the chart creates no PostgreSQL of its own
+# and builds the schema in this database.
+externalDatabase:
+  # -- Database URL in the form postgresql+asyncpg://USER:PASSWORD@HOST:PORT/DATABASE.
+  # Percent-encode special characters in the password.
+  url: ""
+
+# -- PostgreSQL that runs with the server when externalDatabase.url is empty.
+postgresql:
+  image:
+    repository: docker.io/library/postgres
+    # -- Major version 17 matches the version the migrations are tested on in CI.
+    tag: "17"
+    pullPolicy: IfNotPresent
+  auth:
+    # -- Database user and database name. Letters, digits and . _ ~ - only.
+    username: studio
+    database: studio
+    # -- Password for the database user. Letters, digits and . _ ~ - only.
+    # Empty: the chart generates one on the first install and keeps it on every upgrade.
+    # PostgreSQL reads it only when it creates the data directory, so changing it later
+    # does not change the password inside an existing volume.
+    password: ""
+  persistence:
+    size: 8Gi
+    # -- Storage class for the data volume. Empty means the cluster default.
+    storageClass: ""
+    accessModes:
+      - ReadWriteOnce
+  resources: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}

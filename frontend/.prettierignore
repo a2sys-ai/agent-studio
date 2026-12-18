@@ -1,0 +1,7 @@
+dist
+node_modules
+src/api/generated.ts
+# Fetched from a component registry; update by fetching again, not by editing.
+src/components/ui
+# Untracked intermediate output of the API type generation.
+openapi.json

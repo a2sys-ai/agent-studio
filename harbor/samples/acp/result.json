@@ -1,0 +1,195 @@
+{
+ "id": "1241a858-abd0-48d2-9bc9-46aefcfc3008",
+ "task_name": "hello-file-nonroot",
+ "trial_name": "hello-file-nonroot__9RCtmph",
+ "trial_uri": "<178자 7530fbb6766aef33>",
+ "task_id": {
+  "path": "<150자 a1a531ee81e43bcc>"
+ },
+ "source": "tasks2",
+ "task_checksum": "<64자 b12abe5300771b97>",
+ "config": {
+  "task": {
+   "path": "<150자 a1a531ee81e43bcc>",
+   "git_url": null,
+   "git_commit_id": null,
+   "name": null,
+   "ref": null,
+   "overwrite": false,
+   "download_dir": null,
+   "source": "tasks2"
+  },
+  "trial_name": "hello-file-nonroot__9RCtmph",
+  "trials_dir": "<143자 19a73030f673e371>",
+  "install_only": false,
+  "timeout_multiplier": 1.0,
+  "agent_timeout_multiplier": null,
+  "verifier_timeout_multiplier": null,
+  "agent_setup_timeout_multiplier": null,
+  "environment_build_timeout_multiplier": null,
+  "agent": {
+   "name": "agents.acp_repo_agent:AcpRepoAgent",
+   "import_path": null,
+   "model_name": "fakegw/fake-model",
+   "base_url": null,
+   "model_api_key_name": null,
+   "model_api_format": null,
+   "skip_model_parsing": false,
+   "n_concurrent": null,
+   "concurrency_group": null,
+   "skills": [],
+   "override_timeout_sec": null,
+   "override_setup_timeout_sec": null,
+   "max_timeout_sec": null,
+   "resume_trajectory": false,
+   "load_trajectory": null,
+   "extra_allowed_hosts": [],
+   "kwargs": {
+    "agent_source": "<133자 5a2926411c571983>"
+   },
+   "env": {
+    "AGENT_API_KEY": "sk-f****key",
+    "AGENT_BASE_URL": "http://host.docker.internal:18765/v1"
+   },
+   "mcp_servers": []
+  },
+  "user_agent": null,
+  "environment": {
+   "type": "docker",
+   "import_path": null,
+   "force_build": false,
+   "delete": true,
+   "stream": false,
+   "cpu_enforcement_policy": "auto",
+   "memory_enforcement_policy": "auto",
+   "override_cpus": null,
+   "override_memory_mb": null,
+   "override_storage_mb": null,
+   "override_gpus": null,
+   "override_tpu": null,
+   "mounts": null,
+   "extra_docker_compose": [],
+   "kwargs": {},
+   "extra_allowed_hosts": []
+  },
+  "verifier": {
+   "override_timeout_sec": null,
+   "max_timeout_sec": null,
+   "disable": false
+  },
+  "artifacts": [],
+  "extra_instruction_paths": [],
+  "extra_instructions": [],
+  "job_id": "1ecbc894-6f99-4fb8-a02e-ecdadbae39f2",
+  "source_trial": null
+ },
+ "agent_info": {
+  "name": "acp-repo/agent313",
+  "version": "workdir",
+  "model_info": {
+   "name": "fake-model",
+   "provider": "fakegw"
+  }
+ },
+ "agent_result": {
+  "n_input_tokens": 240,
+  "n_cache_tokens": 40,
+  "n_output_tokens": 60,
+  "cost_usd": null,
+  "model_usage": {
+   "fakegw/fake-model": {
+    "n_input_tokens": 240,
+    "n_cache_tokens": 40,
+    "n_output_tokens": 60,
+    "cost_usd": null
+   }
+  },
+  "rollout_details": null,
+  "metadata": {
+   "acp": {
+    "registry_entry_id": "acp-repo/agent313",
+    "registry_entry_version": "workdir",
+    "source": null,
+    "auth_policy": "auto",
+    "selected_authenticate_method_id": null,
+    "authenticate_response": null,
+    "requested_model": null,
+    "resolved_session_model_id": null,
+    "set_model_response": null,
+    "set_model_error": null,
+    "set_model_attempts": null,
+    "initial_session_models": null,
+    "latest_session_info_update": null,
+    "initialize": {
+     "protocolVersion": 1,
+     "agentCapabilities": {
+      "loadSession": false,
+      "promptCapabilities": {
+       "image": false,
+       "audio": false,
+       "embeddedContext": false
+      },
+      "mcpCapabilities": {
+       "http": false,
+       "sse": false,
+       "acp": false
+      },
+      "sessionCapabilities": {},
+      "auth": {}
+     },
+     "authMethods": [],
+     "agentInfo": {
+      "name": "shell-agent",
+      "title": "Shell agent",
+      "version": "0.1.0"
+     }
+    },
+    "agent_info": {
+     "name": "shell-agent",
+     "title": "Shell agent",
+     "version": "0.1.0"
+    },
+    "auth_methods": [],
+    "error": null,
+    "prompt_response": {
+     "stopReason": "end_turn",
+     "usage": {
+      "totalTokens": 300,
+      "inputTokens": 240,
+      "outputTokens": 60,
+      "cachedReadTokens": 40
+     }
+    },
+    "latest_usage_update": null,
+    "selected_distribution": "uvx",
+    "events_file": "acp-events.jsonl"
+   }
+  }
+ },
+ "verifier_result": {
+  "rewards": {
+   "reward": 1.0
+  }
+ },
+ "verifier_environment_mode": "shared",
+ "exception_info": null,
+ "started_at": "2026-12-16T05:17:07.738663Z",
+ "finished_at": "2026-12-16T05:17:55.650488Z",
+ "environment_setup": {
+  "started_at": "2026-12-16T05:17:07.756395Z",
+  "finished_at": "2026-12-16T05:17:09.668125Z"
+ },
+ "agent_setup": {
+  "started_at": "2026-12-16T05:17:09.668195Z",
+  "finished_at": "2026-12-16T05:17:42.740528Z"
+ },
+ "agent_execution": {
+  "started_at": "2026-12-16T05:17:42.741378Z",
+  "finished_at": "2026-12-16T05:17:44.119290Z"
+ },
+ "verifier": {
+  "started_at": "2026-12-16T05:17:44.337202Z",
+  "finished_at": "2026-12-16T05:17:44.651639Z"
+ },
+ "step_results": null
+}

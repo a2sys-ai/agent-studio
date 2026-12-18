@@ -1,0 +1,38 @@
+    async def upload_file(self, source_path: Path | str, target_path: str):
+        """Upload file using kubectl cp equivalent."""
+        if self._compose_mode:
+            assert self._dind is not None
+            return await self._dind.upload_file(source_path, target_path)
+
+        await self._ensure_client()
+
+        await self._wait_for_container_exec_ready()
+
+        source_path = Path(source_path)
+
+        tar_buffer = io.BytesIO()
+        with tarfile.open(fileobj=tar_buffer, mode="w") as tar:
+            tar.add(str(source_path), arcname=Path(target_path).name)
+        tar_buffer.seek(0)
+
+        target_dir = str(Path(target_path).parent)
+        await self.exec(f"mkdir -p {target_dir}", user="root")
+
+        exec_command = ["tar", "xf", "-", "-C", target_dir]
+
+        resp = await asyncio.to_thread(
+            stream,
+            self._api.connect_get_namespaced_pod_exec,
+            self.pod_name,
+            self.namespace,
+            command=exec_command,
+            stderr=True,
+            stdin=True,
+            stdout=True,
+            tty=False,
+            _preload_content=False,
+        )
+
+        resp.write_stdin(tar_buffer.read())
+        resp.run_forever(timeout=1)
+        resp.close()

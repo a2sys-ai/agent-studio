@@ -1,0 +1,126 @@
+{
+ "id": "ed77b0a9-b204-46b8-bd8e-de6b53af59cc",
+ "task_name": "break-filter-js-from-html",
+ "trial_name": "break-filter-js-from-html__rYWCYd6",
+ "trial_uri": "<84자 79a7f76fd5e1fcf2>",
+ "task_id": {
+  "git_url": "<55자 e7600da6aee8f77f>",
+  "git_commit_id": "69671fbaac6d67a7ef0dfec016cc38a64ef7a77c",
+  "path": "break-filter-js-from-html"
+ },
+ "source": "terminal-bench",
+ "task_checksum": "<64자 87859c250dea0d44>",
+ "config": {
+  "task": {
+   "path": "break-filter-js-from-html",
+   "git_url": "<55자 e7600da6aee8f77f>",
+   "git_commit_id": "69671fbaac6d67a7ef0dfec016cc38a64ef7a77c",
+   "name": null,
+   "ref": null,
+   "overwrite": false,
+   "download_dir": null,
+   "source": "terminal-bench"
+  },
+  "trial_name": "break-filter-js-from-html__rYWCYd6",
+  "trials_dir": "<42자 62d8c7e7a0e42c45>",
+  "install_only": false,
+  "timeout_multiplier": 1.0,
+  "agent_timeout_multiplier": null,
+  "verifier_timeout_multiplier": null,
+  "agent_setup_timeout_multiplier": null,
+  "environment_build_timeout_multiplier": null,
+  "agent": {
+   "name": "agents.hermes_agent:HermesAgent",
+   "import_path": null,
+   "model_name": "openai/z-ai/glm-5.2",
+   "n_concurrent": null,
+   "concurrency_group": null,
+   "skills": [],
+   "override_timeout_sec": null,
+   "override_setup_timeout_sec": null,
+   "max_timeout_sec": null,
+   "resume_trajectory": false,
+   "load_trajectory": null,
+   "extra_allowed_hosts": [],
+   "kwargs": {
+    "version": "v2026.9.24"
+   },
+   "mcp_servers": []
+  },
+  "environment": {
+   "type": "gke",
+   "import_path": null,
+   "force_build": false,
+   "delete": true,
+   "cpu_enforcement_policy": "auto",
+   "memory_enforcement_policy": "auto",
+   "override_cpus": null,
+   "override_memory_mb": null,
+   "override_storage_mb": null,
+   "override_gpus": null,
+   "override_tpu": null,
+   "mounts": null,
+   "extra_docker_compose": [],
+   "kwargs": {
+    "project_id": "example-project",
+    "cluster_name": "devops-dev",
+    "region": "asia-northeast3",
+    "namespace": "bench",
+    "registry_location": "asia-northeast3",
+    "registry_name": "agent-studio-tasks"
+   },
+   "extra_allowed_hosts": []
+  },
+  "verifier": {
+   "override_timeout_sec": null,
+   "max_timeout_sec": null,
+   "disable": false
+  },
+  "artifacts": [],
+  "extra_instruction_paths": [],
+  "job_id": "0d2cfd6d-62f0-48b7-97b7-8904a7d5a47a",
+  "source_trial": null
+ },
+ "agent_info": {
+  "name": "hermes",
+  "version": "v2026.9.24",
+  "model_info": {
+   "name": "z-ai/glm-5.2",
+   "provider": "openai"
+  }
+ },
+ "agent_result": {
+  "n_input_tokens": 464210,
+  "n_cache_tokens": 445376,
+  "n_output_tokens": 13140,
+  "cost_usd": null,
+  "rollout_details": null,
+  "metadata": null
+ },
+ "verifier_result": {
+  "rewards": {
+   "reward": 1.0
+  }
+ },
+ "verifier_environment_mode": "shared",
+ "exception_info": null,
+ "started_at": "2026-09-30T02:30:37.710489Z",
+ "finished_at": "2026-09-30T02:39:19.012460Z",
+ "environment_setup": {
+  "started_at": "2026-09-30T02:30:37.845006Z",
+  "finished_at": "2026-09-30T02:30:43.678450Z"
+ },
+ "agent_setup": {
+  "started_at": "2026-09-30T02:30:43.678515Z",
+  "finished_at": "2026-09-30T02:33:17.520326Z"
+ },
+ "agent_execution": {
+  "started_at": "2026-09-30T02:33:17.520804Z",
+  "finished_at": "2026-09-30T02:39:06.034596Z"
+ },
+ "verifier": {
+  "started_at": "2026-09-30T02:39:07.630446Z",
+  "finished_at": "2026-09-30T02:39:17.874797Z"
+ },
+ "step_results": null
+}

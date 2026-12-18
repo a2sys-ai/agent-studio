@@ -1,0 +1,4 @@
+                        if channel not in self._channels:
+                            self._channels[channel] = bytearray(data) if self.binary else data
+                        else:
+                            self._channels[channel] += data

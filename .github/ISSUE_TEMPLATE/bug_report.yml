@@ -1,0 +1,44 @@
+name: Bug report
+description: Something in Agent Studio does not work as documented
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not report security vulnerabilities here. Follow SECURITY.md and use the private reporting form instead.
+  - type: input
+    # Report an issue in the app fills this field in through the `version` query parameter.
+    id: version
+    attributes:
+      label: Version
+      description: The Agent Studio version or commit you are running.
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Install method
+      options:
+        - Docker Compose
+        - Helm chart
+        - Local development (make dev)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to reproduce
+      description: The steps that lead to the problem. Include configuration and commands where they matter.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Expected behavior
+      description: What you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Actual behavior
+      description: What happened instead. Add log lines or screenshots, with secrets and API keys removed.
+    validations:
+      required: true

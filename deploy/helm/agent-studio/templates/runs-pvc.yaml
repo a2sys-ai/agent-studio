@@ -1,0 +1,24 @@
+{{- if and (include "agent-studio.runs.enabled" .) (not (include "agent-studio.runs.existingClaim" .)) }}
+{{- $storage := include "agent-studio.runs.storage" . | fromYaml }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "agent-studio.runs.claimName" . }}
+  labels:
+    {{- include "agent-studio.labels" . | nindent 4 }}
+    app.kubernetes.io/name: {{ include "agent-studio.name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: runs
+  annotations:
+    # The Runs' results and spans outlive `helm uninstall`, like the database's volume.
+    helm.sh/resource-policy: keep
+spec:
+  accessModes:
+    {{- toYaml $storage.accessModes | nindent 4 }}
+  {{- with $storage.storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ $storage.size | quote }}
+{{- end }}

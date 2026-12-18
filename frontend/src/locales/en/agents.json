@@ -1,0 +1,6 @@
+{
+  "agentForm": {
+    "packageDirHint": "Path to the agent package within the repository. If left blank, the repository root is used.",
+    "entryFileHint": "File to run, relative to Package Dir. If left blank, main.py is used; if the repository has [project.scripts], [project.scripts] takes precedence."
+  }
+}

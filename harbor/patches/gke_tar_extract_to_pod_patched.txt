@@ -1,0 +1,27 @@
+    async def _tar_extract_to_pod(
+        self, tar_buffer: io.BytesIO, target_dir: str
+    ) -> None:
+        """Pipe a tar stream into ``tar xf -`` in the dind container."""
+        env = self._env
+        # Patched: `_tar_upload_dir` passes a `_DirTar`, which is not held in memory.
+        if isinstance(tar_buffer, GKEEnvironment._DirTar):
+            data, size = tar_buffer, tar_buffer.size
+        else:
+            data = tar_buffer.read()
+            size = len(data)
+        resp = await asyncio.to_thread(
+            stream,
+            env._api.connect_get_namespaced_pod_exec,
+            env.pod_name,
+            env.namespace,
+            container=self._DIND_CONTAINER,
+            command=env._tar_extract_command(size, target_dir),
+            stderr=True,
+            stdin=True,
+            stdout=True,
+            tty=False,
+            _preload_content=False,
+        )
+        await asyncio.to_thread(
+            env._write_tar_and_wait, resp, data, env.pod_name, target_dir
+        )

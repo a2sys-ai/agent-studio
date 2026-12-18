@@ -1,0 +1,11 @@
+{
+  "experiment": "gym",
+  "agent": "experiment",
+  "runs": "experiment",
+  "results": "experiment",
+  "fork": "experiment",
+  "compare": "experiment",
+  "datasets": "gym",
+  "user-settings": "settings",
+  "users": "settings"
+}

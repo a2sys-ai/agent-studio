@@ -1,0 +1,58 @@
+    async def upload_dir(self, source_dir: Path | str, target_dir: str):
+        """Upload directory using kubectl cp equivalent."""
+        if self._compose_mode:
+            assert self._dind is not None
+            return await self._dind.upload_dir(source_dir, target_dir)
+
+        await self._ensure_client()
+
+        await self._wait_for_container_exec_ready()
+
+        source_dir = Path(source_dir)
+        if not source_dir.is_dir():
+            self.logger.warning(f"No files to upload from {source_dir}")
+            return
+
+        # Pack the whole tree (preserves permissions, symlinks, and empty
+        # directories) instead of adding regular files one by one.
+        tar_buffer = pack_dir_to_bytes(source_dir)
+        tar_size = len(tar_buffer.getvalue())
+
+        mkdir_result = await self.exec(f"mkdir -p {target_dir}", user="root")
+        if mkdir_result.return_code != 0:
+            raise RuntimeError(
+                f"Failed to create target directory {target_dir}: {mkdir_result.stderr}"
+            )
+
+        exec_command = ["tar", "xf", "-", "-C", target_dir]
+
+        try:
+            resp = await asyncio.to_thread(
+                stream,
+                self._api.connect_get_namespaced_pod_exec,
+                self.pod_name,
+                self.namespace,
+                command=exec_command,
+                stderr=True,
+                stdin=True,
+                stdout=True,
+                tty=False,
+                _preload_content=False,
+            )
+        except ApiException as e:
+            if e.status == 500:
+                raise RuntimeError(
+                    f"Pod {self.pod_name} returned 500 error during upload."
+                )
+            raise
+
+        try:
+            resp.write_stdin(tar_buffer.read())
+        except Exception as e:
+            raise RuntimeError(f"Failed to write tar data to pod {self.pod_name}: {e}")
+
+        resp.run_forever(timeout=1)
+        resp.close()
+        self.logger.debug(
+            f"Successfully uploaded {source_dir} ({tar_size} bytes) to {target_dir}"
+        )

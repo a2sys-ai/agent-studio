@@ -1,0 +1,4 @@
+name: agent-studio-request-tools
+description: "모델 호출마다 provider 에 보낸 tools 를 /logs/agent 에 남긴다 (agent-studio #603)"
+provides_hooks:
+  - post_api_request

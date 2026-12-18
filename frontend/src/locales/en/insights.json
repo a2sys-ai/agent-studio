@@ -1,0 +1,25 @@
+{
+  "compareFormat": {
+    "betterHint": "The whole interval is above the Baseline.",
+    "cacheHitHint": "x is the proportion of one trial's input tokens read from the cache: cached tokens divided by input tokens. Differences are shown in percentage points (%p).",
+    "costHint": "x is the total LLM cost of one trial. Trials with no recorded cost are excluded from the average.",
+    "differsMany_one": "{{count}} condition differs from the Baseline ({{axes}}), so the difference in results is hard to attribute to one condition.",
+    "differsMany_other": "{{count}} conditions differ from the Baseline ({{axes}}), so the difference in results is hard to attribute to one condition.",
+    "differsOne": "Only {{axes}} differs from the Baseline.",
+    "fetchFailed": "Totals are withheld because the results of some runs could not be read.",
+    "inputPerCallHint": "x is one trial's input tokens divided by its LLM calls: the average input tokens sent per LLM call.",
+    "inputTokensHint": "x is the number of input tokens one trial sent to the model, including tokens read from the cache.",
+    "limitedHint": "No interval is given when there are fewer than 5 repeats, when repeats differ in their task list or attempts, when the success rates of one side's repeats are all equal, or when the resampled differences have a single value.",
+    "limitedScoreHint": "No interval is given when there are fewer than 5 repeats, when repeats differ in their task list or attempts, when the scores of one side's repeats are all equal, or when the resampled differences have a single value.",
+    "llmCallsHint": "x is the number of LLM calls one trial made. A higher or lower call count alone does not indicate a better result.",
+    "match": "Every judged condition matches the Baseline.",
+    "noRuns": "No finished runs.",
+    "notRecorded": "Some conditions were not recorded ({{axes}}), so a match with the Baseline cannot be confirmed.",
+    "outputTokensHint": "x is the number of output tokens one trial received from the model.",
+    "planUnknown": "Totals are withheld because some runs have no record of their planned tasks.",
+    "toolCallsHint": "x is the number of tool calls one trial made. A higher or lower call count alone does not indicate a better result.",
+    "uncertainHint": "The interval includes 0, which does not mean the results are the same.",
+    "unrecorded": "Unrecorded conditions ({{axes}}) cannot be confirmed to match the Baseline.",
+    "worseHint": "The whole interval is below the Baseline."
+  }
+}

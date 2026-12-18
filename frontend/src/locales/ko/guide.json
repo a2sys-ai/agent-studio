@@ -1,0 +1,13 @@
+{
+  "page": {
+    "cycleLabel": "반복 순서",
+    "description": "Agent Studio를 처음 사용하는 방법과 실행 결과를 확인하는 방법을 안내합니다.",
+    "stepsLabel": "진행 순서",
+    "toc": "목차",
+    "tocLabel": "가이드 목차"
+  },
+  "video": {
+    "openOnYouTube": "YouTube에서 열기",
+    "play": "재생: {{title}}"
+  }
+}

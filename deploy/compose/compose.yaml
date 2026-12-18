@@ -1,0 +1,152 @@
+# Agent Studio on one machine: the server, a Postgres database and the first-install schema.
+#
+#   cp deploy/compose/.env.example deploy/compose/.env   # then fill in the values
+#   docker compose -f deploy/compose/compose.yaml up -d
+#
+# Requires Docker Compose v2.24.0 or later. See README.md in this folder.
+#
+# Values come from deploy/compose/.env, which Compose reads because it sits next to
+# this file, or from the shell environment, which wins over the file.
+
+name: agent-studio
+
+# STUDIO_RUNS=k3s adds a k3s cluster that runs benchmark Runs (runs/k3s.yaml) and the
+# settings the server submits them with (runs/k3s-server.yaml). Empty leaves Runs off and
+# adds nothing (runs/off.yaml, runs/off-server.yaml). See README.md "Runs".
+include:
+  - path: ./runs/${STUDIO_RUNS:-off}.yaml
+
+# Settings shared by the migration and the server. Both read the same settings
+# (backend/src/studio/core/config.py), so both need the keys and, when Google sign-in
+# is on, the Google values.
+x-server-environment: &server-environment
+  # A deployed environment: the server refuses to start without a persistent database,
+  # PUBLIC_BASE_URL and the two keys. Setting both Google values turns on Google sign-in.
+  ENV: production
+  DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://studio:${POSTGRES_PASSWORD:-studio}@postgres:5432/studio}
+  # Passed only when set in .env or the shell. Otherwise the server reads the keys the
+  # keys service stored (see studio-env.sh). Left unset rather than empty, because
+  # an empty variable would hide the stored keys from `docker compose exec` commands.
+  SESSION_SECRET:
+  ENCRYPTION_KEY:
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+  PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:${STUDIO_PORT:-8000}}
+  ALLOWED_EMAIL_DOMAIN: ${ALLOWED_EMAIL_DOMAIN:-}
+  ALLOWED_PRIVATE_LLM_HOSTS: ${ALLOWED_PRIVATE_LLM_HOSTS:-}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  # Where Report an issue in the user menu goes. Passed only when set in .env or the shell,
+  # because unset means the bug report form on GitHub and an empty value hides the entry.
+  ISSUE_REPORT_URL:
+
+services:
+  server:
+    extends:
+      file: ./runs/${STUDIO_RUNS:-off}-server.yaml
+      service: server
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+      args:
+        # Shown as `commit` by /healthz. Compose cannot read the commit itself, so pass
+        # it when building: GIT_SHA=$(git rev-parse --short HEAD). Empty shows "unknown".
+        GIT_SHA: ${GIT_SHA:-unknown}
+    image: agent-studio-server:local
+    restart: unless-stopped
+    depends_on:
+      # The schema must exist before the first request.
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: *server-environment
+      # Optional. The server reads repositories with it; the migration does not need it.
+      # Without it GitHub allows 60 requests an hour from this machine's IP address.
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      # The first admin, who signs in with email and password. Set both or neither.
+      # Listed one by one: a variable that is not named here never reaches the container.
+      INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-}
+      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:-}
+      # false turns password sign-in off; then set the Google values.
+      PASSWORD_AUTH_ENABLED: ${PASSWORD_AUTH_ENABLED:-true}
+      # false hides Sign up on the login screen; new accounts then come only from an admin.
+      PASSWORD_SIGNUP_ENABLED: ${PASSWORD_SIGNUP_ENABLED:-true}
+    entrypoint: ["sh", "/usr/local/bin/studio-env"]
+    command: ["uvicorn", "studio.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    volumes:
+      - keys:/keys:ro
+      - ./studio-env.sh:/usr/local/bin/studio-env:ro,z
+    ports:
+      - "${STUDIO_PORT:-8000}:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  # Applies the database migrations, then exits. Runs on every `up`; a schema that is
+  # already at head is left as it is.
+  migrate:
+    image: agent-studio-server:local
+    # The server service builds this image; never look for it in a registry.
+    pull_policy: never
+    restart: "no"
+    depends_on:
+      keys:
+        condition: service_completed_successfully
+      # Absent when DATABASE_URL points to an external database.
+      postgres:
+        condition: service_healthy
+        required: false
+    environment: *server-environment
+    entrypoint: ["sh", "/usr/local/bin/studio-env"]
+    command: ["alembic", "-c", "/app/backend/alembic.ini", "upgrade", "head"]
+    volumes:
+      - keys:/keys:ro
+      - ./studio-env.sh:/usr/local/bin/studio-env:ro,z
+
+  # Creates SESSION_SECRET and ENCRYPTION_KEY on the first install and keeps them in
+  # the keys volume. Runs as root only to hand the files to the server's user.
+  keys:
+    image: agent-studio-server:local
+    pull_policy: never
+    restart: "no"
+    user: "0"
+    network_mode: none
+    environment:
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
+    entrypoint: ["sh", "/opt/agent-studio/init-keys.sh"]
+    volumes:
+      - keys:/keys
+      - ./init-keys.sh:/opt/agent-studio/init-keys.sh:ro,z
+
+  postgres:
+    # Same major version as the CI job that runs the migrations.
+    image: postgres:17
+    # Setting DATABASE_URL puts this service in a profile that is never enabled, so the
+    # bundled database does not start. Without DATABASE_URL the profile name is empty
+    # and the service starts (Docker Compose v2.24.0 or later).
+    profiles: ["${DATABASE_URL:+external-database}"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: studio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-studio}
+      POSTGRES_DB: studio
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      # Over TCP: on the first start the image's setup server listens on the socket
+      # only, and a socket check would pass before migrate can connect.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "studio", "-d", "studio"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  keys:
+  postgres-data:
