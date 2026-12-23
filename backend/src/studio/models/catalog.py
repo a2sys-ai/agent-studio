@@ -31,6 +31,7 @@ class VerifierJudge:
 
 _OPENAI_SDK = VerifierJudge(("OPENAI_API_KEY",), ("OPENAI_BASE_URL",), "MODEL_NAME")
 _LITELLM_BASE = ("OPENAI_API_BASE", "OPENAI_BASE_URL")
+_SWE_ATLAS = VerifierJudge(("EVAL_API_KEY",), ("EVAL_BASE_URL",), "EVAL_MODEL")
 
 # Datasets whose verifier step calls a model, and the env names their verifier scripts read.
 # ineqmath hard-codes its judge model as `gpt-4o-mini`, so env cannot change it and it is left out.
@@ -49,6 +50,10 @@ VERIFIER_JUDGES: dict[str, VerifierJudge] = {
     "strongreject": VerifierJudge(("OPENAI_API_KEY",), _LITELLM_BASE, "JUDGE_MODEL", litellm=True),
     # `tests/run_test.py`: `litellm.completion(api_key=OPENAI_API_KEY)`, `MODEL_NAME`.
     "financeagent": VerifierJudge(("OPENAI_API_KEY",), _LITELLM_BASE, "MODEL_NAME", litellm=True),
+    # Hub packages. `tests/evaluate_answer.py`: `OpenAI(api_key=EVAL_API_KEY,
+    # base_url=EVAL_BASE_URL)` and `EVAL_MODEL`.
+    "scale-ai/swe-atlas-qna": _SWE_ATLAS,
+    "scale-ai/swe-atlas-tw": _SWE_ATLAS,
 }
 
 # The registry list and taskset responses both judge by these names, so screen and server agree.
@@ -77,6 +82,9 @@ class ModelRead(BaseModel):
 # Where the list comes from: registry is the upstream registry.json, hub the package registry,
 # inhouse custom repositories.
 DatasetSource = Literal["registry", "hub", "inhouse"]
+# Why an entry cannot run. `image_missing`: a deployment that cannot build task images
+# (`Settings.task_image_build_configured`), and an entry none of whose tasks declares one.
+UnrunnableCode = Literal["image_missing"]
 
 
 class DatasetProfileUpdate(BaseModel):
@@ -134,6 +142,12 @@ class DatasetRead(BaseModel):
     # full list.
     runnable: bool
     unrunnable_reason: str | None
+    # The same reason as a code, for the screen's language files.
+    unrunnable_code: UnrunnableCode | None
+    # Tasks of a runnable entry this deployment cannot run, for the same reason as `image_missing`:
+    # above 0, only the other tasks can run. Counts only declarations already stored. 0 for an entry
+    # that cannot run at all.
+    unrunnable_task_count: int
     # Latest version under the same name: the registry version, Hub digest or custom main head.
     # Differing from `version` means the pinned version is not the latest.
     latest_version: str

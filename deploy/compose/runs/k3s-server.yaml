@@ -2,7 +2,9 @@
 
 services:
   server:
-    env_file: ./k3s.env
+    env_file:
+      - ./k3s.env
+      - ./task-builds-${STUDIO_TASK_BUILDS:-on}.env
     depends_on:
       runs-init:
         condition: service_completed_successfully

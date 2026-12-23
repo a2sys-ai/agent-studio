@@ -1,7 +1,8 @@
 """Fetch part of a commit's files with git, without REST API calls and their hourly rate limit.
 
 Only the commit's tree is fetched without blobs (`--filter=blob:none`), and checkout then fetches
-the blobs of files matching the sparse-checkout patterns in one go.
+the blobs of files matching the sparse-checkout patterns in one go. Hugging Face is the exception
+(`read_git_files`).
 """
 
 import asyncio
@@ -11,10 +12,12 @@ import tempfile
 from base64 import b64encode
 from collections.abc import Sequence
 from pathlib import Path
+from urllib.parse import urlparse
 
 from studio.providers.github.repos import GitHubError
 
 GIT_URL = "https://github.com/{repo}.git"
+HUGGING_FACE_HOST = "huggingface.co"
 # How much of a failed git command's stderr goes into the error.
 STDERR_CHARS = 500
 # Time limit for one git command. A connection that stalls without closing would stop the whole
@@ -29,12 +32,24 @@ async def read_commit_files(
     from the repository root. ref is a commit sha or a name GitHub accepts (`HEAD`). Contents are
     raw bytes; callers interpret each file. Symlinks are left out. GitHubError when one git command
     exceeds `GIT_SECONDS`."""
+    return await read_git_files(GIT_URL.format(repo=repo), ref, patterns, token)
+
+
+async def read_git_files(
+    url: str, ref: str, patterns: Sequence[str], token: str | None
+) -> dict[str, bytes]:
+    """`read_commit_files` for any git URL, such as a Hugging Face dataset repository.
+
+    The Hugging Face git server does not serve the blobs a partial clone fetches lazily, so its
+    fetch takes the commit's blobs at once, as harbor 0.25.0 does
+    (`TaskClient._download_tasks_from_git_url`).
+    """
     env = _env(token)
+    partial = () if urlparse(url).hostname == HUGGING_FACE_HOST else ("--filter=blob:none",)
     with tempfile.TemporaryDirectory() as work:
-        url = GIT_URL.format(repo=repo)
         await _git(work, env, "init", "-q")
         # ref comes from registry.json. `--` ends the options so a ref starting with `-` is not one.
-        fetch = ("fetch", "-q", "--depth", "1", "--filter=blob:none", "--", url, ref)
+        fetch = ("fetch", "-q", "--depth", "1", *partial, "--", url, ref)
         await _git(work, env, *fetch)
         await _git(work, env, "sparse-checkout", "set", "--no-cone", "--stdin", stdin=patterns)
         await _git(work, env, "checkout", "-q", "FETCH_HEAD")

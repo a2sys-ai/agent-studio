@@ -161,6 +161,7 @@
     "notConfigured": "The server has no run settings. Contact an Admin."
   },
   "apiError": {
+    "datasetImageMissing": "Some selected problems cannot run in this environment: {{tasks}}. Remove them and submit again.",
     "signInRefused": "The email or password is incorrect. Check them and try again.",
     "tooManyAttempts": "Too many failed sign-in attempts. Try again in 15 minutes, or ask an Admin to reset the password.",
     "wrongCurrentPassword": "The current password is incorrect. Check it and try again.",

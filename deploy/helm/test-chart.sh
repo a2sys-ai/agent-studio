@@ -170,9 +170,9 @@ expect_images() {
 }
 expect_images agent-studio:1567 "--set-string image.tag=1567" --set-string image.tag=1567
 expect_images agent-studio:1.10 'a quoted "1.10" image.tag in a values file' -f "$(tag_values quoted '"1.10"')"
-expect_images agent-studio:0.1.0 "no image.tag"
-expect_images agent-studio:0.1.0 "an empty image.tag" --set-string image.tag=
-expect_images agent-studio:0.1.0 "a null image.tag" --set image.tag=null
+expect_images agent-studio:0.1.1 "no image.tag"
+expect_images agent-studio:0.1.1 "an empty image.tag" --set-string image.tag=
+expect_images agent-studio:0.1.1 "a null image.tag" --set image.tag=null
 
 # An external database replaces the bundled PostgreSQL.
 external=postgresql+asyncpg://studio:secret@db.example.com:5432/studio
@@ -376,7 +376,7 @@ for args in "" "--set-string runs.runnerImage=" "--set-string runs.runnerImage= 
   fi
 done
 
-runner_image=registry.example.com/harbor-runner:0.1.0-kubernetes
+runner_image=registry.example.com/harbor-runner:0.1.1-kubernetes
 ns=studio-team
 out=$(render --namespace $ns --set runs.runnerImage=$runner_image)
 for name in HARBOR_ENVIRONMENT HARBOR_JOB_IMAGE K8S_JOB_SERVICE_ACCOUNT K8S_NAMESPACE HARBOR_TASK_NAMESPACE \

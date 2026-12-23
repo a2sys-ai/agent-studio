@@ -1240,7 +1240,13 @@ def _gke_cluster_env(settings: Settings, target: execution_clusters.Target) -> d
 
 
 def _task_build_env(settings: Settings) -> dict[str, str]:
-    """Where the runner builds task images with Cloud Build. Only a `gke` deployment does."""
+    """Where the runner builds task images: with Cloud Build on `gke`, with the deployment's own
+    BuildKit on `kubernetes`."""
+    if settings.harbor_environment == "kubernetes":
+        return {
+            "HARBOR_TASK_BUILDKIT_ADDRESS": settings.harbor_task_buildkit_address,
+            "HARBOR_TASK_BUILD_REGISTRY": settings.harbor_task_build_registry,
+        }
     if settings.harbor_environment != "gke":
         return {}
     return {

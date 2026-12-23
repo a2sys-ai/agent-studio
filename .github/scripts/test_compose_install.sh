@@ -13,7 +13,7 @@ external_db_port=${EXTERNAL_DB_PORT:-55432}
 # The newest migration under backend/src/studio/database/migrations/versions.
 schema_head=0008
 # __version__ in backend/src/studio/__init__.py.
-app_version=0.1.0
+app_version=0.1.1
 # The public repository the server names in its default Report an issue address.
 public_repo=$(sed -n 's/^PUBLIC_REPO_URL = "\(.*\)"$/\1/p' "$(dirname "$file")/../../backend/src/studio/core/config.py")
 [ -n "$public_repo" ] || { echo "PUBLIC_REPO_URL not found in backend/src/studio/core/config.py" >&2; exit 1; }

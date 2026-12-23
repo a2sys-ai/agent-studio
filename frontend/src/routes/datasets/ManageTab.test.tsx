@@ -17,6 +17,8 @@ const HUB = {
   source: 'hub',
   runnable: true,
   unrunnable_reason: null,
+  unrunnable_code: null,
+  unrunnable_task_count: 0,
   latest_version: 'sha256:bbbb',
   registry_description: '',
   title: 'Terminal-Bench 2.1',

@@ -290,10 +290,12 @@ async def job_pod_exit_reason(
     name: str, *, namespace: str | None = None, server: cluster.ApiServer | None = None
 ) -> str | None:
     """Why the Job's pod's container ended with an error, such as `StartError (exit code 128):
-    <message>`.
+    <message>`, or why the kubelet evicted the pod, such as `Evicted: Pod ephemeral local storage
+    usage exceeds the total limit of containers 4Gi.`
 
     None when the Job has no pod or no container ended with a nonzero exit code. A Job that does
     not exist is JobNotFound. An init container that finished its work exits 0 and is passed over.
+    An evicted pod's container may show no exit code at all, so the pod's own reason comes first.
     """
     namespace = _namespace(namespace)
     async with cluster.batch_api(server) as batch:
@@ -302,6 +304,8 @@ async def job_pod_exit_reason(
         pod = await _newest_pod(core, job, namespace)
     if pod is None or pod.status is None:
         return None
+    if pod.status.reason == EVICTED:
+        return _reason(EVICTED, pod.status.message)
     statuses = [*(pod.status.init_container_statuses or []), *(pod.status.container_statuses or [])]
     for status in statuses:
         ended = status.state.terminated if status.state else None
@@ -310,6 +314,10 @@ async def job_pod_exit_reason(
             reason = f"{ended.reason} ({code})" if ended.reason else code
             return _reason(reason, ended.message)
     return None
+
+
+# `pod.status.reason` of a pod the kubelet evicted (`Evicted` in the kubelet's eviction manager).
+EVICTED = "Evicted"
 
 
 def _reason(reason: str, message: str | None) -> str:

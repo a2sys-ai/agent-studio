@@ -133,6 +133,7 @@ for volume in $volumes; do
     *_k3s-data) echo "  Volume $volume: the k3s cluster's state and the task images it pulled." ;;
     *_k3s-kubelet) echo "  Volume $volume: the k3s kubelet's state." ;;
     *_kubeconfig) echo "  Volume $volume: the kubeconfig the server reaches k3s with." ;;
+    *_task-images) echo "  Volume $volume: the task images built from Dockerfiles and their build cache." ;;
     *) echo "  Volume $volume." ;;
   esac
 done

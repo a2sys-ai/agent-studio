@@ -244,6 +244,12 @@ class Settings(BaseSettings):
     # Pull-through cache those builds take FROM images from.
     # Empty pulls them from where the Dockerfile names.
     harbor_task_build_base_mirror: str = ""
+    # Where a `kubernetes` deployment builds the images of tasks that declare none: the buildkitd
+    # address (`tcp://host:port`) and the plain HTTP registry (`host:port`) the image goes to and
+    # the cluster pulls from (harbor/agents/kubernetes_environment.py). Set both or neither;
+    # neither leaves such tasks unable to run there. The Compose install sets them.
+    harbor_task_buildkit_address: str = ""
+    harbor_task_build_registry: str = ""
     # Host of the model gateway that prices a Run's models when its endpoint gives no price.
     # For now it reads only the LiteLLM `/v1/model/info` format (`_backend_model_infos`).
     # Empty skips the lookup, and those models stay without a price.
@@ -315,6 +321,26 @@ class Settings(BaseSettings):
             return ""
         suffix = f"/{self.agent_trace_prefix}" if self.agent_trace_prefix else ""
         return f"gs://{self.agent_trace_bucket}{suffix}"
+
+    @property
+    def task_image_build_configured(self) -> bool:
+        """Whether the runner can build the image of a task that declares none
+        (`[environment] docker_image`) from its `environment/Dockerfile`. A `gke` deployment builds
+        with Cloud Build, a `kubernetes` one with its own BuildKit when both
+        `harbor_task_buildkit_address` and `harbor_task_build_registry` are set. When false, Run
+        submission and the dataset list check the declarations (`tasks_without_image` in
+        `services/task_tomls.py`)."""
+        return self.harbor_environment == "gke" or bool(
+            self.harbor_task_buildkit_address and self.harbor_task_build_registry
+        )
+
+    @property
+    def runs_compose_tasks(self) -> bool:
+        """Whether trials can start a task from `environment/docker-compose.yaml` without a
+        declared image: `gke` runs it in a Docker-in-Docker pod, while the `kubernetes` environment
+        refuses it. When false, Run submission and the dataset list treat the known such tasks as
+        unable to run (`COMPOSE_WITHOUT_IMAGE` in `services/task_tomls.py`)."""
+        return self.harbor_environment == "gke"
 
     @property
     def github_app_configured(self) -> bool:

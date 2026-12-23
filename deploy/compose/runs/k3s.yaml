@@ -41,6 +41,11 @@ services:
       # The results volume at K8S_JOB_STORAGE_MOUNT_PATH (k3s.env). Its PersistentVolume
       # (init-k3s.sh) points at this path.
       - runs:/var/lib/agent-studio/runs
+      # Task images built from a task's Dockerfile and the builder's cache (init-k3s.sh). Its own
+      # volume, so removing it clears them without touching the cluster or the results.
+      - task-images:/var/lib/agent-studio/task-images
+      # Lets containerd pull from that registry over plain HTTP. k3s reads it only at start.
+      - ./k3s-registries.yaml:/etc/rancher/k3s/registries.yaml:ro,z
     healthcheck:
       # The API server and containerd, which runs-init loads the runner image into.
       test: ["CMD-SHELL", "kubectl get --raw /readyz >/dev/null && crictl info >/dev/null"]
@@ -75,7 +80,9 @@ services:
       runner-image:
         condition: service_completed_successfully
     # The names to create objects under, the image to load and where to write the kubeconfig.
-    env_file: ./k3s.env
+    env_file:
+      - ./k3s.env
+      - ./task-builds-${STUDIO_TASK_BUILDS:-on}.env
     environment:
       COMPOSE_PROJECT: ${COMPOSE_PROJECT_NAME}
     entrypoint: ["sh", "/opt/agent-studio/init-k3s.sh"]
@@ -90,3 +97,4 @@ volumes:
   # Results and spans of every Run. Kept by `docker compose down`, like postgres-data.
   runs:
   kubeconfig:
+  task-images:

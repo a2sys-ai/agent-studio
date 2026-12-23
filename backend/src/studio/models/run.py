@@ -503,6 +503,9 @@ class RunDetail(RunSummary):
     # Grading model (the same field of `RunStart`). Null for datasets whose grading step calls no
     # model.
     verifier_model: str | None
+    # Why the runner pod ended, kept when the run failed before Harbor finished
+    # (`keep_runner_failure`), such as `Evicted: <message>`. Null otherwise and on `gke`.
+    runner_exit_reason: str | None
 
 
 class RunBatchAgent(BaseModel):

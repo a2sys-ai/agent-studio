@@ -26,9 +26,9 @@ With a runner image in the values file, the server can also start Runs: see [Run
 Build the server image from the repository root and load it into the cluster, since no prebuilt image is published yet:
 
 ```sh
-docker build -t agent-studio:0.1.0 .
-kind load docker-image agent-studio:0.1.0   # kind
-docker save agent-studio:0.1.0 | sudo k3s ctr images import -   # k3s
+docker build -t agent-studio:0.1.1 .
+kind load docker-image agent-studio:0.1.1   # kind
+docker save agent-studio:0.1.1 | sudo k3s ctr images import -   # k3s
 ```
 
 On any other cluster, push the image to a registry the cluster can pull from and set `image.repository` to it.
@@ -190,6 +190,28 @@ Every upgrade should therefore pass `my-values.yaml`, or add `--reset-values`.
 
 Unlike the Secret that holds the [session and encryption keys](#session-and-encryption-keys), the token's Secret does not stay after `helm uninstall`, so a later install without `github.token` runs without a token.
 
+## Grading with a model
+
+Datasets whose verifier asks a model for the score, such as simpleqa, bixbench and scale-ai/swe-atlas-qna, call it with `VERIFIER_API_KEY` at `VERIFIER_BASE_URL` (an OpenAI-compatible endpoint, up to `/v1`).
+Without either, a Run of such a dataset is refused with `no_studio_verifier_key`.
+`VERIFIER_MODEL` is the judge model a Run uses when it names none; without both, the Run is refused with `no_studio_verifier_model`.
+Set them through `extraEnv`, with the key read from a Secret you create:
+
+```yaml
+extraEnv:
+  - name: VERIFIER_API_KEY
+    valueFrom:
+      secretKeyRef:
+        name: agent-studio-verifier
+        key: api-key
+  - name: VERIFIER_BASE_URL
+    value: https://llm.example.com/v1
+  - name: VERIFIER_MODEL
+    value: openai/gpt-4o-mini
+```
+
+Write `VERIFIER_MODEL` as `<label>/<model name as the endpoint expects it>`: the server drops the label before the first slash, so `openai/gpt-4o-mini` is sent as `gpt-4o-mini`, and a gateway model named `team/model-x` is set as `gateway/team/model-x`. A judge model a Run picks from the list is sent unchanged.
+
 ## Session and encryption keys
 
 The server needs two keys:
@@ -265,7 +287,7 @@ Build it from the repository root without the gcloud CLI, which a cluster outsid
 docker buildx build --platform linux/amd64 \
   -f harbor/Dockerfile --build-context fork=backend/src/studio/fork \
   --build-arg GCLOUD=false \
-  -t harbor-runner:0.1.0 \
+  -t harbor-runner:0.1.1 \
   --load harbor
 ```
 
@@ -275,8 +297,8 @@ If Docker does not know the `buildx` command, install the plugin: `sudo apt-get 
 Then make the image available to the cluster, the same way as the [server image](#install):
 
 ```sh
-kind load docker-image harbor-runner:0.1.0   # kind
-docker save harbor-runner:0.1.0 | sudo k3s ctr images import -   # k3s
+kind load docker-image harbor-runner:0.1.1   # kind
+docker save harbor-runner:0.1.1 | sudo k3s ctr images import -   # k3s
 ```
 
 On any other cluster, tag the image with the registry's address, push it, and set `runs.runnerImage` to the image's address in the registry.
@@ -288,7 +310,7 @@ Add the image, with its tag, to `my-values.yaml` and run `helm upgrade`:
 
 ```yaml
 runs:
-  runnerImage: harbor-runner:0.1.0
+  runnerImage: harbor-runner:0.1.1
 ```
 
 The chart then creates:
@@ -323,7 +345,7 @@ The access mode decides where those pods may run:
 
   ```yaml
   runs:
-    runnerImage: registry.example.com/harbor-runner:0.1.0
+    runnerImage: registry.example.com/harbor-runner:0.1.1
     storage:
       storageClass: nfs-client
       accessModes:

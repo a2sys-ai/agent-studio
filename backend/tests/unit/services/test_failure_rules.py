@@ -106,6 +106,11 @@ def test_a_timed_out_agent_spent_its_budget():
         ),
         ("ExecLostError", "could not reach pod task--env for 60s (exit 1): Pod not found (404)."),
         ("RuntimeError", "Image build failed: ERROR: (gcloud.builds.submit) forbidden"),
+        (
+            "RuntimeError",
+            "Could not prepare the environment of task 'lawbench-1-1-0-one-shot'. Try the Run "
+            "again; if it fails again, choose another dataset.\n\nerror: failed to solve",
+        ),
         ("NonZeroAgentExitCodeError", "Command failed (exit 137): /installed-agent/acp_runner.py"),
         ("NonZeroAgentExitCodeError", "Command failed (exit 100): apt-get update"),
         ("NetworkConnectionError", "Command failed (exit 100): apt-get update"),

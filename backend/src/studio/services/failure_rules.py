@@ -52,8 +52,11 @@ OOM_KILLED = "OOMKilled"
 AGENT_EXIT_EXCEPTION = "NonZeroAgentExitCodeError"
 #: Image builds, forced termination, pod creation and readiness, mixed into `RuntimeError`, so the
 #: message is checked; exit 100 is a failed apt install. Confirmed exit 137 goes to earlier rules.
+#: Image builds fail as `Image build failed` on `gke` and with the start of `_BUILD_FAILED` in
+#: `harbor/agents/kubernetes_environment.py` on `kubernetes`, whose builds use BuildKit.
 ENVIRONMENT_MARKERS = (
     "Image build failed",
+    "Could not prepare the environment of task",
     KILLED_MARKER,
     "Command failed (exit 100)",
     "Failed to create pod",

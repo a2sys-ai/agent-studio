@@ -22,6 +22,8 @@ function dataset(over: Record<string, unknown>) {
     source: 'registry',
     runnable: true,
     unrunnable_reason: null,
+    unrunnable_code: null,
+    unrunnable_task_count: 0,
     latest_version: '2.0',
     registry_description: 'registry description',
     title: 'Terminal-Bench 2.0',
@@ -39,14 +41,17 @@ function dataset(over: Record<string, unknown>) {
 }
 
 const TB = dataset({})
+// The card's accessible name is the fixture's title.
+const TB_TITLE = TB.title
 const HIDDEN = dataset({ name: 'aider-polyglot', version: '1.0', title: '', published: false })
-const ATLAS = dataset({
-  name: 'scale-ai/swe-atlas-qna',
-  version: '1.0',
+const DS1000 = dataset({
+  name: 'ds-1000',
+  version: 'head',
   title: '',
   published: false,
   runnable: false,
-  unrunnable_reason: "이름에 '/' 가 들어 있어 아직 실행할 수 없습니다.",
+  unrunnable_reason: 'This dataset cannot run in this environment. Choose another dataset.',
+  unrunnable_code: 'image_missing',
   note: '검토 전',
 })
 
@@ -198,7 +203,7 @@ function stubApi({
   taskRuns = TASK_RUNS,
   hold = {},
   stats = STATS,
-  datasets = [TB, HIDDEN, ATLAS],
+  datasets = [TB, HIDDEN, DS1000],
   accountNames = [],
 }: {
   admin?: boolean
@@ -366,6 +371,53 @@ describe('Datasets 목록', () => {
     expect(within(table).getAllByText('aider-polyglot').length).toBeGreaterThan(0)
     expect(within(table).getByText(tr('datasets.list.notRunnable'))).toBeInTheDocument()
     expect(within(table).getByText('검토 전')).toBeInTheDocument()
+  })
+
+  it('shows the image-missing reason on the chip of a dataset this install cannot run', async () => {
+    const user = userEvent.setup()
+    const lawbench = dataset({
+      name: 'lawbench',
+      version: '1.0',
+      title: '',
+      runnable: false,
+      unrunnable_reason: 'Sentence the server sent',
+      unrunnable_code: 'image_missing',
+      // Only the All registry table lists it.
+      published: false,
+    })
+    stubApi({ admin: true, datasets: [TB, lawbench] })
+    renderPage()
+
+    // The Scope switch: Published, then All registry.
+    const [, allRegistry] = await screen.findAllByRole('radio')
+    await user.click(allRegistry)
+    const table = await screen.findByRole('table')
+    await user.hover(await within(table).findByText(tr('datasets.list.notRunnable')))
+
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      tr('datasets.list.unrunnableImageMissing'),
+    )
+  })
+
+  it('marks a dataset where only some problems can run, with how many cannot', async () => {
+    const user = userEvent.setup()
+    stubApi({ datasets: [dataset({ unrunnable_task_count: 3 })] })
+    renderPage()
+
+    const card = await screen.findByRole('link', { name: TB_TITLE })
+    await user.hover(within(card).getByText(tr('datasets.list.partlyRunnable')))
+
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      tr('datasets.list.partlyRunnableTip', { count: 3 }),
+    )
+  })
+
+  it('shows no partly runnable mark when every problem can run', async () => {
+    stubApi()
+    renderPage()
+
+    const card = await screen.findByRole('link', { name: TB_TITLE })
+    expect(within(card).queryByText(tr('datasets.list.partlyRunnable'))).not.toBeInTheDocument()
   })
 })
 

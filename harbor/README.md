@@ -33,9 +33,12 @@ Under `kubernetes` the entrypoint also copies its own `[harbor-runner ...]` line
 
 ### Tasks
 
-- A task must declare `[environment] docker_image`.
-  The task pod runs that image as declared, or rewritten to `HARBOR_TASK_IMAGE_REGISTRY_MIRROR` when that is set.
-  A task without the declaration, and a run with `force_build`, fail before any pod is created, because building an image needs Cloud Build.
+- A task that declares `[environment] docker_image` runs that image as declared, or rewritten to `HARBOR_TASK_IMAGE_REGISTRY_MIRROR` when that is set.
+- A task without the declaration is built from its `environment/Dockerfile` when `HARBOR_TASK_BUILDKIT_ADDRESS` (buildkitd, `tcp://host:port`) and `HARBOR_TASK_BUILD_REGISTRY` (a plain HTTP registry, `host:port`) are both set.
+  The runner runs `buildctl` against that buildkitd and pushes `<registry>/tasks:<environment_id>`, where `environment_id` is harbor's hash of `environment/`; an image already in the registry is not built again.
+  The cluster must pull from that registry over HTTP. The Compose install (`deploy/compose/runs/`) sets all of this up, unless `STUDIO_TASK_BUILDS=off`.
+- Without those settings, a task without the declaration fails before any pod is created, and so does any run with `force_build`.
+- A task without the declaration that starts from `environment/docker-compose.yaml` is never built, with or without those settings, and fails before any pod is created. Studio refuses the registry.json tasks it knows to be such (`COMPOSE_WITHOUT_IMAGE` in `backend/src/studio/services/task_tomls.py`) at submission and shows them as not runnable, with or without a builder; with a builder set, it does not refuse such a task elsewhere.
 - The cluster must be able to pull the declared images.
 - A task that asks for GPUs or TPUs gets GKE's accelerator node selectors (`cloud.google.com/gke-accelerator`, `cloud.google.com/gke-tpu-*`), so its pod is scheduled only on nodes that carry those labels.
 - A task that also ships `environment/docker-compose.yaml` runs its services in a privileged Docker-in-Docker pod, as on GKE. The task namespace must then allow privileged pods.

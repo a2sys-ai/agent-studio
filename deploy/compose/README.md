@@ -98,11 +98,11 @@ Setting `STUDIO_RUNS=k3s` adds a single-node [k3s](https://k3s.io) cluster to th
 |---|---|
 | `k3s` | A k3s server (`rancher/k3s:v1.34.1-k3s1`) that runs the runner Jobs and their task pods. Keeps its state in the `k3s-data` and `k3s-kubelet` volumes. |
 | `runner-image` | Builds the runner image `agent-studio-runner:local` from `harbor/Dockerfile` without gcloud, then exits. |
-| `runs-init` | On every `up`: loads the runner image into k3s, creates the namespace `agent-studio-runs` with the runner's ServiceAccount, Role and results claim, creates the server's ServiceAccount `agent-studio-server` and its Role, and writes a kubeconfig with that account's token for the server. Then exits. |
+| `runs-init` | On every `up`: loads the runner image into k3s, creates the namespace `agent-studio-runs` with the runner's ServiceAccount, Role and results claim, creates the server's ServiceAccount `agent-studio-server` and its Role, starts the task image builder and registry unless `STUDIO_TASK_BUILDS=off` (see [Task images](#task-images)), and writes a kubeconfig with that account's token for the server. Then exits. |
 
 The server starts after `runs-init` succeeds.
 Runners write results and spans to the `runs` volume, which k3s and the server both mount at `/var/lib/agent-studio/runs`.
-The settings the server gets for this are in [`runs/k3s.env`](runs/k3s.env); they are part of the install, not values to change.
+The settings the server gets for this are in [`runs/k3s.env`](runs/k3s.env), and those of the task image builder in [`runs/task-builds-on.env`](runs/task-builds-on.env); they are part of the install, not values to change.
 
 ### Before turning it on
 
@@ -112,7 +112,10 @@ The settings the server gets for this are in [`runs/k3s.env`](runs/k3s.env); the
 - The server connects to k3s with its own ServiceAccount, which may only create, read and delete Jobs, list pods, read pod logs and manage Secrets in `agent-studio-runs`.
   A Job can still run a privileged pod, which tasks with `environment/docker-compose.yaml` need, so someone who takes over the server process can start one on the `k3s` node and, through the privileged `k3s` container, take control of the machine.
 - k3s pulls each task's image from its public registry, such as Docker Hub, so the machine needs internet access.
-  A task must declare `[environment] docker_image`. The task and cluster conditions are in [Running on Kubernetes without GKE](../../harbor/README.md#running-on-kubernetes-without-gke).
+  A task without a declared image is built on this machine instead (see [Task images](#task-images)). The task and cluster conditions are in [Running on Kubernetes without GKE](../../harbor/README.md#running-on-kubernetes-without-gke).
+- The task image builder runs privileged in k3s, and neither it nor the registry asks for credentials. `STUDIO_TASK_BUILDS=off` leaves both out (see [Task images](#task-images)).
+  Network policies let only runner pods, the builder and k3s itself reach them, so a task cannot build images or replace a cached one.
+  The steps of a Dockerfile being built reach the internet and cluster DNS, but a firewall in the builder's pod keeps them off the registry, the builder and every other pod and service in k3s.
 - Each runner Job requests 2 GiB of memory and 4 GiB of ephemeral storage, and its task pods need more on top.
   On Docker Desktop, the Docker VM needs enough memory and disk for the Runs started at once.
 - Tested on linux/amd64 (Docker Engine on Ubuntu) and linux/arm64 (Docker Desktop on macOS).
@@ -147,6 +150,35 @@ Run `kubectl` against the cluster inside the `k3s` container:
 docker compose -f deploy/compose/compose.yaml exec k3s kubectl -n agent-studio-runs get jobs,pods
 ```
 
+### Task images
+
+A task that declares `[environment] docker_image` runs that image.
+A task that declares none is built from its `environment/Dockerfile` the first time a Run needs it, for this machine's CPU architecture.
+The image is kept in a registry inside k3s and tagged with a hash of the task's `environment/` folder, so later Runs, and other tasks with the same environment, use it without building again.
+A task with neither fails before it starts, and the Run shows why.
+A task that declares no image and starts from `environment/docker-compose.yaml` is not built either, and cannot run on this install.
+Studio knows the registry.json datasets with such tasks, and a Run that picks those tasks is refused when it is submitted.
+cooperbench, kumo, ml-dev-bench and swe-lancer-diamond have only such tasks: they are shown as not runnable in an admin's dataset list and left out of other users' lists.
+The featurebench datasets and seta-env have some: they are listed as partly runnable, with how many tasks cannot run.
+Such a task in any other dataset is refused like any task without a declared image while builds are off, and otherwise fails when the Run starts.
+
+The first Run of such a dataset waits for the build, for up to the task's own `build_timeout_sec`.
+The builder and the registry are the `buildkitd` and `task-image-registry` Deployments in `agent-studio-runs`.
+They keep their data in the `task-images` volume: each image once in the registry, plus the builder's cache. k3s also keeps the copies it pulled in `k3s-data`.
+For example, lawbench's image took 9 minutes to build and used 3.5 GB in the registry, 11 GB of builder cache and 3.75 GB in k3s.
+
+To see how much it holds, and to clear it (the next Run of each dataset builds again):
+
+```sh
+docker system df -v | grep task-images
+docker compose -f deploy/compose/compose.yaml down
+docker volume rm agent-studio_task-images
+docker compose -f deploy/compose/compose.yaml up -d
+```
+
+Builds are on whenever Runs are. To turn them off, set `STUDIO_TASK_BUILDS=off` in `deploy/compose/.env` and run `docker compose -f deploy/compose/compose.yaml up -d`.
+`runs-init` then removes the builder and the registry from k3s, and a task without a declared image is refused before it starts. The `task-images` volume stays until you remove it as above.
+
 ### Runner output
 
 The **Raw log** on a Run's page shows a running Run's runner output: until the runner writes `job.log` to the results, it reads the last 200 lines of the runner pod's log in k3s, and reads them again every 10 seconds.
@@ -175,7 +207,7 @@ This works while the Job's pod exists. k3s keeps pod logs in memory, so they are
 
 ### Stop, upgrade and turn it off
 
-- `docker compose -f deploy/compose/compose.yaml down` keeps the `runs`, `k3s-data`, `k3s-kubelet` and `kubeconfig` volumes.
+- `docker compose -f deploy/compose/compose.yaml down` keeps the `runs`, `k3s-data`, `k3s-kubelet`, `kubeconfig` and `task-images` volumes.
   The next `up` loads the runner image and creates the objects in k3s again, and the results of earlier Runs stay readable.
 - `docker compose -f deploy/compose/compose.yaml up -d --build`, as in [Upgrade](#upgrade), rebuilds the runner image too, and `runs-init` loads it into k3s, so new Runs use the new runner.
 - To turn Runs off, remove `STUDIO_RUNS` from `deploy/compose/.env` and run `docker compose -f deploy/compose/compose.yaml up -d --remove-orphans`.
@@ -242,6 +274,15 @@ A variable set in the shell wins over the file.
 See [`.env.example`](.env.example) for every value.
 
 A changed value takes effect after `docker compose -f deploy/compose/compose.yaml up -d`.
+
+## Grading with a model
+
+Datasets whose verifier asks a model for the score, such as simpleqa, bixbench and scale-ai/swe-atlas-qna, call it with `VERIFIER_API_KEY` at `VERIFIER_BASE_URL` (an OpenAI-compatible endpoint, up to `/v1`).
+Without either, a Run of such a dataset is refused with `no_studio_verifier_key`.
+`VERIFIER_MODEL` is the judge model a Run uses when it names none; without both, the Run is refused with `no_studio_verifier_model`.
+Write `VERIFIER_MODEL` as `<label>/<model name as the endpoint expects it>`: the server drops the label before the first slash, so `openai/gpt-4o-mini` is sent as `gpt-4o-mini`, and a gateway model named `team/model-x` is set as `gateway/team/model-x`. A judge model a Run picks from the list is sent unchanged.
+Set them in `deploy/compose/.env` (see [`.env.example`](.env.example)) and run `docker compose -f deploy/compose/compose.yaml up -d`.
+A Run passes the key to its verifier only, never to the agent under evaluation.
 
 ## GitHub token
 
@@ -417,10 +458,11 @@ These stay, so that the next `up` finds the data and can read it:
 |---|---|---|
 | Volume | `agent-studio_keys` | `SESSION_SECRET` and `ENCRYPTION_KEY` |
 | Volume | `agent-studio_postgres-data` | The bundled database's data. Absent with an external database. |
-| Volume | `agent-studio_runs` | The Runs' results and spans. Present only with [Runs](#runs) on, like the three below. |
+| Volume | `agent-studio_runs` | The Runs' results and spans. Present only with [Runs](#runs) on, like the four below. |
 | Volume | `agent-studio_k3s-data` | The k3s cluster's state and the task images it pulled |
 | Volume | `agent-studio_k3s-kubelet` | The k3s kubelet's state |
 | Volume | `agent-studio_kubeconfig` | The kubeconfig the server reaches k3s with |
+| Volume | `agent-studio_task-images` | The task images built from Dockerfiles and their build cache |
 | Image | `agent-studio-server:local` | The server image, under the tag `compose.yaml` builds it with. Every project of this file uses the same tag, so the script lists the image whenever the tag exists. |
 | Image | `agent-studio-runner:local` | The runner image, under the tag `compose.yaml` builds it with when Runs are on. The script lists it whenever the tag exists, like the server image. |
 

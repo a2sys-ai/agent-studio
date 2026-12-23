@@ -70,6 +70,10 @@ services:
       PASSWORD_AUTH_ENABLED: ${PASSWORD_AUTH_ENABLED:-true}
       # false hides Sign up on the login screen; new accounts then come only from an admin.
       PASSWORD_SIGNUP_ENABLED: ${PASSWORD_SIGNUP_ENABLED:-true}
+      # Optional. Key, OpenAI-compatible address and model that datasets graded by a model call.
+      VERIFIER_API_KEY: ${VERIFIER_API_KEY:-}
+      VERIFIER_BASE_URL: ${VERIFIER_BASE_URL:-}
+      VERIFIER_MODEL: ${VERIFIER_MODEL:-}
     entrypoint: ["sh", "/usr/local/bin/studio-env"]
     command: ["uvicorn", "studio.main:app", "--host", "0.0.0.0", "--port", "8000"]
     volumes:

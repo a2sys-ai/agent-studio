@@ -68,6 +68,7 @@ SENTENCES = {
     "agent_not_in_experiment": runs.AGENT_NOT_IN_EXPERIMENT,
     "agent_archived": runs.ARCHIVED_AGENT,
     "task_network_unknown": runs.TASK_NETWORK_UNKNOWN,
+    "dataset_image_missing": runs.DATASET_IMAGE_MISSING.format(tasks="{{tasks}}"),
     "unknown_package_version": runs.UNKNOWN_PACKAGE_VERSION.format(
         dataset="{{dataset}}", version="{{version}}"
     ),

@@ -523,6 +523,36 @@ describe('ProblemPage', () => {
     expect(screen.queryByText(/실행 결과를 불러오지 못했습니다/)).not.toBeInTheDocument()
   })
 
+  it('says the environment is being prepared while a running task is in the env phase, and shows the turn once the agent runs', async () => {
+    stubProblem({
+      problem: json({ code: 'not_found', message: '산출물이 없습니다' }, 404),
+      run: json({ ...RUN, status: 'running', finished_at: null }),
+      progress: json({ ...PROGRESS, trials: [{ ...PROGRESS.trials[0], phase: 'env' }] }),
+    })
+    const { unmount } = renderPage()
+
+    // The first Run of a task without an image waits minutes for the build with no trace yet.
+    expect(await screen.findByText(tr('runs.problemPage.preparingNote'))).toBeInTheDocument()
+    expect(
+      screen.queryByText(trPattern('runs.problemPage.liveNote', { turns: /\d+/, elapsed: /.+/ })),
+    ).not.toBeInTheDocument()
+    unmount()
+
+    stubProblem({
+      problem: json({ code: 'not_found', message: '산출물이 없습니다' }, 404),
+      run: json({ ...RUN, status: 'running', finished_at: null }),
+      progress: json(PROGRESS),
+    })
+    renderPage()
+
+    expect(
+      await screen.findByText(
+        trPattern('runs.problemPage.liveNote', { turns: /\d+/, elapsed: /.+/ }),
+      ),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(tr('runs.problemPage.preparingNote'))).not.toBeInTheDocument()
+  })
+
   it('도는 실행에서 차례가 오지 않은 task 는 시작 전이라고 적는다', async () => {
     stubProblem({
       problem: json({ code: 'not_found', message: '산출물이 없습니다' }, 404),

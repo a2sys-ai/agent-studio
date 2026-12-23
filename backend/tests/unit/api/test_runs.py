@@ -68,6 +68,7 @@ from studio.providers.gcp.span_usage import SpanUsageReader
 from studio.providers.github import GitHubClient
 from studio.providers.harbor.registry import (
     PACKAGE_REGISTRY_URL,
+    REGISTRY_URL,
     HarborRegistryClient,
 )
 from studio.providers.llm.openai_compatible import DEFAULT_BASE_URLS, LlmClient
@@ -975,6 +976,8 @@ def _studio_key(monkeypatch, key="sk-studio-0000"):
 
 _GATEWAY = "https://gateway.invalid/v1"
 _KEY_REF = "${JUDGE_API_KEY}"
+# `_studio_key`'s judge model without its provider segment.
+_JUDGE_MODEL = "example/glm-5.3-flash"
 
 
 @pytest.mark.parametrize(
@@ -986,7 +989,7 @@ _KEY_REF = "${JUDGE_API_KEY}"
             {
                 "OPENAI_API_KEY": _KEY_REF,
                 "OPENAI_BASE_URL": _GATEWAY,
-                "MODEL_NAME": "example/glm-5.3-flash",
+                "MODEL_NAME": _JUDGE_MODEL,
             },
         ),
         (
@@ -994,7 +997,7 @@ _KEY_REF = "${JUDGE_API_KEY}"
             {
                 "OPENAI_API_KEY": _KEY_REF,
                 "OPENAI_BASE_URL": _GATEWAY,
-                "MODEL_NAME": "example/glm-5.3-flash",
+                "MODEL_NAME": _JUDGE_MODEL,
             },
         ),
         # A grading script calling through litellm; `openai/` makes litellm call the address above.
@@ -1004,7 +1007,7 @@ _KEY_REF = "${JUDGE_API_KEY}"
                 "OPENAI_API_KEY": _KEY_REF,
                 "OPENAI_API_BASE": _GATEWAY,
                 "OPENAI_BASE_URL": _GATEWAY,
-                "JUDGE_MODEL": "openai/example/glm-5.3-flash",
+                "JUDGE_MODEL": f"openai/{_JUDGE_MODEL}",
             },
         ),
         (
@@ -1013,7 +1016,16 @@ _KEY_REF = "${JUDGE_API_KEY}"
                 "OPENAI_API_KEY": _KEY_REF,
                 "OPENAI_API_BASE": _GATEWAY,
                 "OPENAI_BASE_URL": _GATEWAY,
-                "MODEL_NAME": "openai/example/glm-5.3-flash",
+                "MODEL_NAME": f"openai/{_JUDGE_MODEL}",
+            },
+        ),
+        # A Hub package whose grading script reads its own names through the openai SDK.
+        (
+            "scale-ai/swe-atlas-qna",
+            {
+                "EVAL_API_KEY": _KEY_REF,
+                "EVAL_BASE_URL": _GATEWAY,
+                "EVAL_MODEL": _JUDGE_MODEL,
             },
         ),
     ],
@@ -5689,7 +5701,9 @@ def test_log_of_a_failed_kubernetes_run_with_nothing_kept_says_why_its_container
     assert pod.asked == ["ap-elsewhere"]
 
 
-def test_a_kubernetes_run_that_failed_with_a_stored_job_log_does_not_read_its_pod(monkeypatch):
+def test_a_kubernetes_run_that_failed_with_a_stored_job_log_keeps_nothing_but_an_eviction(
+    monkeypatch,
+):
     _harbor_environment(monkeypatch, "kubernetes")
     stub_bench_get(monkeypatch, phase=bench.BenchPhase.FAILED)
     pod = EndedRunnerPod(monkeypatch, log=RUNNER_POD_LOG, exit_reason="Error (exit code 1)")
@@ -5782,6 +5796,48 @@ def test_a_failed_kubernetes_run_with_runner_output_keeps_no_runner_log(monkeypa
         "exit_reason": None,
     }
     assert pod.asked == ["ap-elsewhere"]
+
+
+EVICTED = "Evicted: The node was low on resource: ephemeral-storage. "
+
+
+def test_an_evicted_kubernetes_run_with_runner_output_keeps_why_its_pod_ended(monkeypatch):
+    """The runner uploads its output on SIGTERM too, so an evicted runner leaves it; the eviction
+    is only on the pod, which goes with the Job. Its log lines are not kept, since the stored
+    output already holds them."""
+    _harbor_environment(monkeypatch, "kubernetes")
+    stub_bench_get(monkeypatch, phase=bench.BenchPhase.FAILED)
+    pod = EndedRunnerPod(monkeypatch, log=RUNNER_POD_LOG, exit_reason=EVICTED)
+
+    with TestClient(_app(_with_runner_output("ap-elsewhere", job_log=False))) as client:
+        id = _fail_unpublished_run(client)
+        pod.delete_job()
+        detail = client.get(f"/api/runs/{id}").json()
+        kept = asyncio.run(_kept_failure(client.app, id))
+
+    assert kept == (None, EVICTED)
+    assert detail["runner_exit_reason"] == EVICTED
+    assert pod.asked == []
+
+
+def test_an_evicted_kubernetes_run_with_a_job_log_still_keeps_why_its_pod_ended(monkeypatch):
+    """The runner uploads its job directory on SIGTERM, so an evicted runner may leave Harbor's
+    `job.log` too; the eviction is still only on the pod."""
+    _harbor_environment(monkeypatch, "kubernetes")
+    stub_bench_get(monkeypatch, phase=bench.BenchPhase.FAILED)
+    pod = EndedRunnerPod(monkeypatch, log=RUNNER_POD_LOG, exit_reason=EVICTED)
+
+    def results(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/job.log"):
+            return httpx.Response(200, text=JOB_LOG)
+        return _with_runner_output("ap-elsewhere", job_log=True)(request)
+
+    with TestClient(_app(results)) as client:
+        id = _fail_unpublished_run(client)
+        kept = asyncio.run(_kept_failure(client.app, id))
+
+    assert kept == (None, EVICTED)
+    assert pod.asked == []
 
 
 @pytest.mark.parametrize("job_log", [True, False])
@@ -11436,6 +11492,9 @@ def _deepswe_registry(agent_mode="no-network", seen=None, task="datacurve/abs-mo
     def handler(request: httpx.Request) -> httpx.Response:
         if seen is not None:
             seen.append(request)
+        if str(request.url) == REGISTRY_URL:
+            # An empty registry.json, read only for the tasks that run nowhere.
+            return httpx.Response(200, json=[])
         table = str(request.url.copy_with(query=None)).removeprefix(f"{PACKAGE_REGISTRY_URL}/")
         if table == "dataset_version":
             assert request.url.params["content_hash"] == "eq.5e1f"
@@ -11749,6 +11808,135 @@ def test_post_leaves_an_in_house_task_without_a_declaration_alone(monkeypatch, g
 
     assert response.status_code == 201, response.text
     assert calls[0]["model_host_ips"] is None
+
+
+def _runs_on_kubernetes(monkeypatch) -> None:
+    configured = get_settings().model_copy(update={"harbor_environment": "kubernetes"})
+    monkeypatch.setattr(runs_service, "get_settings", lambda: configured)
+
+
+def test_post_refuses_on_kubernetes_a_dataset_whose_tasks_declare_no_image(
+    monkeypatch, gateway_host
+):
+    """The kubernetes environment runs only a declared image, so every trial would fail."""
+    _runs_on_kubernetes(monkeypatch)
+    response, calls = _submit_in_house(monkeypatch, '[agent]\nnetwork_mode = "no-network"\n')
+
+    assert response.status_code == 422, response.text
+    assert response.json()["code"] == "dataset_image_missing"
+    assert response.json()["params"] == {"tasks": "django__django-14311"}
+    assert response.json()["message"] == runs_service.DATASET_IMAGE_MISSING.format(
+        tasks="django__django-14311"
+    )
+    assert calls == []
+
+
+def test_post_takes_on_kubernetes_a_dataset_whose_tasks_declare_an_image(monkeypatch, gateway_host):
+    _runs_on_kubernetes(monkeypatch)
+    response, calls = _submit_in_house(
+        monkeypatch, '[environment]\ndocker_image = "ghcr.io/example/django:1"\n'
+    )
+
+    assert response.status_code == 201, response.text
+    assert len(calls) == 1
+
+
+def test_post_on_kubernetes_refuses_only_the_chosen_tasks_without_an_image_by_name(
+    monkeypatch, gateway_host
+):
+    """Every chosen task is checked: choosing only a task with an image is taken even when the
+    dataset's first task has none, and choosing both names only the one without."""
+    _runs_on_kubernetes(monkeypatch)
+    no_image = "[agent]\ntimeout_sec = 3000\n"
+    with_image = '[environment]\ndocker_image = "ghcr.io/example/django:1"\n'
+    first = {"name": "django__first", "path": "datasets/x/django__first"}
+    second = {"name": "django__django-14311", "path": "datasets/x/django__django-14311"}
+
+    def github(request: httpx.Request) -> httpx.Response:
+        prefix = f"/repos/{REPO_DATASETS_REPO}/contents/"
+        if not request.url.path.startswith(prefix):
+            return _github_handler(request)
+        body = {
+            "registry.json": json.dumps(
+                [{"name": NO_NETWORK["dataset"], "tasks": [first, second]}]
+            ),
+            f"{first['path']}/task.toml": no_image,
+            f"{second['path']}/task.toml": with_image,
+        }[request.url.path.removeprefix(prefix)]
+        content = b64encode(body.encode()).decode()
+        return httpx.Response(200, json={"encoding": "base64", "content": content})
+
+    def submit(*tasks: str):
+        calls = stub_bench_start(monkeypatch)
+        app = _submit_app(
+            proxy_handler=_model_info_anywhere,
+            github_handler=github,
+            registry_handler=_deepswe_registry(),
+        )
+        with TestClient(app) as client:
+            response = _submit_restricted(
+                client,
+                "terminus-2",
+                base_url="https://gateway.invalid",
+                dataset={**NO_NETWORK, "task_names": list(tasks)},
+            )
+        return response, calls
+
+    taken, taken_calls = submit(second["name"])
+    refused, refused_calls = submit(first["name"], second["name"])
+
+    assert taken.status_code == 201, taken.text
+    assert len(taken_calls) == 1
+    assert refused.status_code == 422, refused.text
+    assert refused.json()["code"] == "dataset_image_missing"
+    assert refused.json()["params"] == {"tasks": first["name"]}
+    assert refused_calls == []
+
+
+@pytest.mark.parametrize(
+    ("chosen", "status"),
+    [("datacurve/abs-module-cache-flags", 422), ("datacurve/zz-with-image", 201)],
+)
+def test_post_on_kubernetes_checks_the_chosen_hub_task_declaration(
+    monkeypatch, gateway_host, chosen, status
+):
+    """Hub tasks carry their declaration on the package registry's task version row. The version's
+    first task has no image, so only the chosen task decides."""
+    _runs_on_kubernetes(monkeypatch)
+    calls = stub_bench_start(monkeypatch)
+    versions = _deepswe_registry()
+
+    def row(name: str, environment: dict) -> dict:
+        version = {
+            "metadata": {},
+            "agent_config": {},
+            "verifier_config": {},
+            "environment_config": environment,
+            "package": {"name": name, "org": {"name": "datacurve"}},
+        }
+        return {"task_version": version}
+
+    def registry(request: httpx.Request) -> httpx.Response:
+        if "metadata" not in request.url.params.get("select", ""):
+            return versions(request)
+        rows = [
+            row("abs-module-cache-flags", {"cpus": 1}),
+            row("zz-with-image", {"docker_image": "ghcr.io/example/zz:1"}),
+        ]
+        return httpx.Response(200, json=rows)
+
+    with TestClient(_restricted_app(registry_handler=registry)) as client:
+        response = _submit_restricted(
+            client,
+            "terminus-2",
+            base_url="https://gateway.invalid",
+            dataset={**DEEPSWE, "task_names": [chosen]},
+        )
+
+    assert response.status_code == status, response.text
+    if status == 422:
+        assert response.json()["code"] == "dataset_image_missing"
+    assert len(calls) == (status == 201)
 
 
 def test_post_does_not_read_the_upstream_swebench_verified_declarations(monkeypatch, gateway_host):

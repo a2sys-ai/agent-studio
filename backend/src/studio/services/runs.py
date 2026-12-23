@@ -87,11 +87,15 @@ from studio.providers.gcp.span import (
     parse_spans,
 )
 from studio.providers.gcp.span_usage import SpanUsageReader
-from studio.providers.github import GitHubClient, GitHubError, GitHubNotFound
+from studio.providers.github import GitHubClient, GitHubError, GitHubNotFound, resolve_head
 from studio.providers.harbor.registry import (
+    GITHUB_PREFIX,
+    Dataset,
     HarborRegistryClient,
     HarborRegistryError,
     PackageVersionNotFound,
+    Task,
+    github_repo,
 )
 from studio.providers.harbor.results import (
     TRIAL_NAME_TASK_CHARS,
@@ -143,7 +147,13 @@ from studio.services.model_limits import BoundLimits, LimitBinding
 from studio.services.run_bundle import MAX_TRIALS
 from studio.services.runlog import RECORD_LIMIT, parse_runlog_line
 from studio.services.scoring import score_metric
-from studio.services.task_tomls import network_restricted_in_house
+from studio.services.task_tomls import (
+    HEAD,
+    network_restricted_in_house,
+    package_tasks_without_image,
+    tasks_never_run,
+    tasks_without_image,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -208,6 +218,11 @@ UNKNOWN_PACKAGE_VERSION = (
 TASK_NETWORK_UNKNOWN = (
     "Could not check whether these tasks block the network. Try again in a moment."
 )
+DATASET_IMAGE_MISSING = (
+    "Some selected problems cannot run in this environment: {tasks}. Remove them and submit again."
+)
+# Task names the refusal lists; the rest are counted as `(+N)`.
+IMAGE_MISSING_SHOWN = 5
 DATASET_SOURCE_UNKNOWN = (
     "This dataset was not found because the dataset registry could not be read. Try again in a "
     "moment."
@@ -1359,6 +1374,9 @@ async def _resolve_target(
 
     dataset, dataset_version, task_names, task_set_name = await _target_of(session, payload)
     in_house = await _in_house(registry, dataset, dataset_version)
+    await _check_image_declared(
+        session, registry, dataset, dataset_version, task_names, in_house=in_house
+    )
     return _Target(
         agent=agent,
         runtime=runtime,
@@ -1396,6 +1414,132 @@ async def _in_house(registry: HarborRegistryClient, dataset: str, version: str |
     if any(entry.name == dataset for entry in head):
         bench.check_commit_version(dataset, version or "")
     return False
+
+
+async def _check_image_declared(
+    session: AsyncSession,
+    registry: HarborRegistryClient,
+    dataset: str,
+    version: str | None,
+    task_names: list[str],
+    *,
+    in_house: bool,
+) -> None:
+    """Refuse, on a deployment that cannot build task images
+    (`Settings.task_image_build_configured`), a submission whose chosen tasks include some that
+    declare no prebuilt image, naming them, since their trials would fail. Every chosen task is
+    checked, by the same rule as the catalog (`tasks_without_image`). With a builder only the tasks
+    that run nowhere are refused (`tasks_never_run`), reading nothing.
+
+    Unlike the catalog this resolves `HEAD` tasks' commits and reads tasks not stored yet from
+    GitHub. A task whose declaration or head cannot be read is not judged, and a dataset whose
+    entry cannot be read is let through, so a registry or GitHub outage does not block submissions
+    and the trial itself reports the missing image.
+    """
+    settings = get_settings()
+    builds = settings.task_image_build_configured
+    package = "/" in dataset and not in_house
+    # Package and custom tasks are never `tasks_never_run`: neither is on the list, and custom
+    # tasks are on GitHub.
+    if builds and (package or in_house):
+        return
+    chosen = set(task_names)
+    try:
+        if package:
+            without = await package_tasks_without_image(
+                registry, [(dataset, version or "")], among=chosen
+            )
+        else:
+            if in_house:
+                found = await registry.find_repo_dataset(dataset, version or "")
+                entries = [found] if found is not None else []
+            else:
+                # Without a version (None or empty, which bench passes on as none) every version of
+                # the name is checked, since which one harbor picks is not known here.
+                entries = [
+                    entry
+                    for entry in await registry.list_datasets()
+                    if entry.name == dataset and (not version or entry.version == version)
+                ]
+            narrowed = [
+                replace(entry, tasks=tuple(task for task in entry.tasks if task.name in chosen))
+                for entry in entries
+            ]
+            without = (
+                tasks_never_run(narrowed, runs_compose=settings.runs_compose_tasks)
+                if builds
+                else await tasks_without_image(
+                    session,
+                    registry,
+                    await _heads_pinned(narrowed),
+                    {},
+                    read_unstored=True,
+                    runs_compose=settings.runs_compose_tasks,
+                )
+            )
+    except (GitHubError, HarborRegistryError) as exc:
+        logger.warning("image declarations of %s %s left unchecked: %s", dataset, version, exc)
+        return
+    missing = sorted(set().union(*without.values()))
+    if missing:
+        shown = ", ".join(missing[:IMAGE_MISSING_SHOWN])
+        if len(missing) > IMAGE_MISSING_SHOWN:
+            shown += f" (+{len(missing) - IMAGE_MISSING_SHOWN})"
+        raise ValidationFailed(
+            DATASET_IMAGE_MISSING.format(tasks=shown),
+            code="dataset_image_missing",
+            params={"tasks": shown},
+        )
+
+
+# Time limit for resolving `HEAD` tasks' commits at submission, well under git's own `GIT_SECONDS`.
+HEAD_RESOLVE_SECONDS = 10.0
+
+
+async def _heads_pinned(entries: list[Dataset]) -> list[Dataset]:
+    """The entries with their `HEAD` tasks moved to the repo's current head commit, so
+    `tasks_without_image` finds them stored or reads them at a fixed commit. Resolving a head uses
+    git, not the REST quota. A repo whose head fails or takes longer than `HEAD_RESOLVE_SECONDS`
+    (the submission holds the Agent link lock meanwhile) has its `HEAD` tasks dropped, so nothing
+    is claimed about them while the other tasks are still checked. A task not on GitHub is kept
+    as is, since `tasks_without_image` judges it only from the DB copy or by its git URL."""
+
+    def on_github_head(task: Task) -> bool:
+        return task.git_commit_id == HEAD and task.git_url.startswith(GITHUB_PREFIX)
+
+    repos = sorted(
+        {
+            github_repo(task.git_url)
+            for entry in entries
+            for task in entry.tasks
+            if on_github_head(task)
+        }
+    )
+    token = get_settings().github_token
+
+    async def head(repo: str) -> str | None:
+        try:
+            async with asyncio.timeout(HEAD_RESOLVE_SECONDS):
+                return await resolve_head(repo, token)
+        except (TimeoutError, OSError, GitHubError) as exc:
+            logger.warning("head of %s unresolved, its tasks left unchecked: %r", repo, exc)
+            return None
+
+    commits = await asyncio.gather(*(head(repo) for repo in repos))
+    heads = {repo: commit for repo, commit in zip(repos, commits, strict=True) if commit}
+    return [
+        replace(
+            entry,
+            tasks=tuple(
+                task
+                if not on_github_head(task)
+                else replace(task, git_commit_id=heads[github_repo(task.git_url)])
+                for task in entry.tasks
+                if not on_github_head(task) or github_repo(task.git_url) in heads
+            ),
+        )
+        for entry in entries
+    ]
 
 
 async def _lock_link(session: AsyncSession, experiment_id: UUID, agent_id: UUID) -> None:
@@ -3739,31 +3883,39 @@ RUNNER_FAILURE_READS = 8
 KEPT_RUNNER_LOG_CHARS = 64 * 1024
 
 
-async def _runner_failure(gcs: ObjectStore, run: Run) -> tuple[str, str | None] | None:
+async def _runner_failure(gcs: ObjectStore, run: Run) -> tuple[str | None, str | None] | None:
     """The runner pod's last log lines and exit reason, or None when there is nothing to keep.
 
-    A read that fails or outlasts `RUNNER_POD_READ_TIMEOUT_SECONDS` is only logged, so the run
-    still ends `failed`.
+    A run that stored either file keeps the exit reason alone (no log lines): those files already
+    hold what the pod printed. The runner uploads its job directory on SIGTERM too, so an evicted
+    runner may leave both, and the eviction is only on the pod. With `job.log`, Harbor's log says
+    why anything else failed, so only an eviction is kept. A read that fails or outlasts
+    `RUNNER_POD_READ_TIMEOUT_SECONDS` is only logged, so the run still ends `failed`.
     """
     if not bench.reads_pod_logs():
         return None
     try:
         try:
             await _artifact(gcs, run, LOG_FILE)
-            return None
+            job_log = True
         except NotFound:
-            pass
-        if await _runner_output(gcs, run) is not None:
-            return None
+            job_log = False
+        stored = job_log or await _runner_output(gcs, run) is not None
         async with asyncio.timeout(RUNNER_POD_READ_TIMEOUT_SECONDS):
-            try:
-                lines = await bench.read_logs(run.run_id)
-            except NotFound:
-                lines = []
+            lines = []
+            if not stored:
+                try:
+                    lines = await bench.read_logs(run.run_id)
+                except NotFound:
+                    lines = []
             reason = await bench.pod_exit_reason(run.run_id)
     except Exception:
         logger.warning("could not read the runner pod of run %s", run.run_id, exc_info=True)
         return None
+    if job_log and not (reason or "").startswith(failure_rules.EVICTED):
+        return None
+    if stored:
+        return None if reason is None else (None, reason)
     if not lines and reason is None:
         return None
     text = "".join(f"{line}\n" for line in lines)

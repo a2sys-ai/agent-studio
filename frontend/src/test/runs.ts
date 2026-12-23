@@ -42,6 +42,7 @@ export function makeRun(overrides: Partial<RunDetail> & { run_id: string }): Run
     harbor_version: null,
     timeout_multiplier: null,
     verifier_model: null,
+    runner_exit_reason: null,
     status: 'completed',
     resolved: 6,
     done: 10,

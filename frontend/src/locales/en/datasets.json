@@ -47,9 +47,13 @@
   "list": {
     "loading": "Loading datasets…",
     "noMatch": "No matching datasets.",
-    "notRunnable": "Not yet runnable",
+    "notRunnable": "Not runnable",
+    "partlyRunnable": "Partly runnable",
+    "partlyRunnableTip_one": "{{count}} problem cannot run in this environment. Leave it out when you submit a Run.",
+    "partlyRunnableTip_other": "{{count}} problems cannot run in this environment. Leave them out when you submit a Run.",
     "publishedSwitch": "Published. Click to unpublish",
     "unpublishedSwitch": "Unpublished. Click to publish",
+    "unrunnableImageMissing": "This dataset cannot run in this environment. Choose another dataset.",
     "usedInExperiments_one": "Used in {{count}} Experiment",
     "usedInExperiments_other": "Used in {{count}} Experiments"
   },

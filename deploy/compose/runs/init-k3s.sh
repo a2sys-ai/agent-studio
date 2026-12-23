@@ -164,6 +164,187 @@ EOF
 in_k3s kubectl -n "$K8S_NAMESPACE" wait --for=jsonpath='{.status.phase}'=Bound \
   "pvc/$K8S_JOB_STORAGE_CLAIM" --timeout=120s
 
+# The builder and registry for tasks that declare no docker_image (harbor/agents/kubernetes_environment.py).
+# Both live in k3s because runner pods resolve only cluster and public names, not Compose services.
+# The registry takes a host port on the node IP, where containerd pulls from (k3s-registries.yaml)
+# and BuildKit pushes to; runners reach BuildKit through its Service. Neither asks for credentials,
+# so network policies admit only runner pods (Job pods with the server's run-id label), BuildKit and
+# the node: a task pod can neither build nor replace an image that later Runs take from the cache.
+# Their data is in the task-images volume (k3s.yaml). STUDIO_TASK_BUILDS=off leaves the two
+# settings empty (task-builds-off.env), and the builder and registry are removed; the volume stays.
+if [ -z "${HARBOR_TASK_BUILD_REGISTRY:-}" ]; then
+  echo "init-k3s: task image builds are off, removing the task image builder and registry"
+  in_k3s kubectl -n "$K8S_NAMESPACE" delete --ignore-not-found deployment/buildkitd \
+    deployment/task-image-registry service/buildkitd networkpolicy/buildkitd \
+    networkpolicy/task-image-registry
+else
+  task_images=/var/lib/agent-studio/task-images
+  node_ip=${HARBOR_TASK_BUILD_REGISTRY%:*}
+  registry_port=${HARBOR_TASK_BUILD_REGISTRY##*:}
+  echo "init-k3s: applying the task image builder and registry"
+  in_k3s kubectl apply -f - <<EOF
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: task-image-registry
+  namespace: $K8S_NAMESPACE
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: task-image-registry
+  template:
+    metadata:
+      labels:
+        app: task-image-registry
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: registry
+          image: registry:3.1.4
+          ports:
+            - containerPort: 5000
+              hostIP: $node_ip
+              hostPort: $registry_port
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/registry
+      volumes:
+        - name: data
+          hostPath:
+            path: $task_images/registry
+            type: DirectoryOrCreate
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: buildkitd
+  namespace: $K8S_NAMESPACE
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: buildkitd
+  template:
+    metadata:
+      labels:
+        app: buildkitd
+    spec:
+      automountServiceAccountToken: false
+      # Dockerfile steps run on their own bridge (BuildKit's default 10.10.0.0/16). Without these
+      # rules a step reaches the registry and BuildKit as the builder does, and could replace another
+      # task's image. Steps keep the internet and k3s's DNS (10.43.0.10); 10.42.0.0/15 is k3s's
+      # default pod and service ranges. The MSS clamp fits the steps' packets into the pod
+      # network's smaller MTU, without which HTTPS downloads stall.
+      initContainers:
+        - name: isolate-build-steps
+          image: moby/buildkit:v0.35.2
+          command:
+            - sh
+            - -ec
+            - |
+              # A retried init container finds the rules of its earlier try in the pod's network.
+              iptables -N build-steps || iptables -F build-steps
+              iptables -A build-steps -d 10.43.0.10 -p udp --dport 53 -j RETURN
+              iptables -A build-steps -d 10.43.0.10 -p tcp --dport 53 -j RETURN
+              iptables -A build-steps -d $node_ip -j DROP
+              iptables -A build-steps -d 10.42.0.0/15 -j DROP
+              # The bridge's firewall plugin accepts the steps' traffic in FORWARD before any rule
+              # added there, and checks CNI-ADMIN first, a chain it leaves to the administrator.
+              iptables -N CNI-ADMIN || iptables -F CNI-ADMIN
+              iptables -A CNI-ADMIN -s 10.10.0.0/16 -j build-steps
+              iptables -C INPUT -s 10.10.0.0/16 -j DROP || iptables -I INPUT -s 10.10.0.0/16 -j DROP
+              mss="-s 10.10.0.0/16 -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu"
+              iptables -t mangle -C FORWARD \$mss || iptables -t mangle -A FORWARD \$mss
+          securityContext:
+            capabilities:
+              add: ["NET_ADMIN"]
+      containers:
+        - name: buildkitd
+          image: moby/buildkit:v0.35.2
+          args: ["--oci-worker-net=bridge", "--addr", "unix:///run/buildkit/buildkitd.sock", "--addr", "tcp://0.0.0.0:1234"]
+          # BuildKit runs each Dockerfile step in a container of its own.
+          securityContext:
+            privileged: true
+          readinessProbe:
+            exec:
+              command: ["buildctl", "debug", "workers"]
+          volumeMounts:
+            - name: cache
+              mountPath: /var/lib/buildkit
+      volumes:
+        - name: cache
+          hostPath:
+            path: $task_images/buildkit
+            type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: buildkitd
+  namespace: $K8S_NAMESPACE
+spec:
+  selector:
+    app: buildkitd
+  ports:
+    - port: 1234
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: buildkitd
+  namespace: $K8S_NAMESPACE
+spec:
+  podSelector:
+    matchLabels:
+      app: buildkitd
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: batch.kubernetes.io/job-name
+                operator: Exists
+              - key: run-id
+                operator: Exists
+      ports:
+        - port: 1234
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: task-image-registry
+  namespace: $K8S_NAMESPACE
+spec:
+  podSelector:
+    matchLabels:
+      app: task-image-registry
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: batch.kubernetes.io/job-name
+                operator: Exists
+              - key: run-id
+                operator: Exists
+        - podSelector:
+            matchLabels:
+              app: buildkitd
+        # containerd pulling for the kubelet.
+        - ipBlock:
+            cidr: $node_ip/32
+      ports:
+        - port: 5000
+EOF
+  in_k3s kubectl -n "$K8S_NAMESPACE" rollout status deployment/task-image-registry --timeout=300s
+  in_k3s kubectl -n "$K8S_NAMESPACE" rollout status deployment/buildkitd --timeout=300s
+fi
+
 # Kubernetes fills in the token and the cluster CA shortly after the Secret is created.
 i=0
 until token=$(in_k3s kubectl -n "$K8S_NAMESPACE" get secret "$server_token" -o jsonpath='{.data.token}') &&

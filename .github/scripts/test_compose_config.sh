@@ -14,21 +14,23 @@ trap 'rm -rf "$work"' EXIT
 config() {
   name=$1
   shift
-  env -u DATABASE_URL -u SESSION_SECRET -u ENCRYPTION_KEY -u GIT_SHA -u GITHUB_TOKEN -u STUDIO_RUNS -u ALLOWED_PRIVATE_LLM_HOSTS -u ISSUE_REPORT_URL "$@" \
+  env -u DATABASE_URL -u SESSION_SECRET -u ENCRYPTION_KEY -u GIT_SHA -u GITHUB_TOKEN -u STUDIO_RUNS -u STUDIO_TASK_BUILDS -u ALLOWED_PRIVATE_LLM_HOSTS -u ISSUE_REPORT_URL -u VERIFIER_API_KEY -u VERIFIER_BASE_URL -u VERIFIER_MODEL "$@" \
     docker compose -f "$file" --env-file /dev/null config --format json >"$work/$name.json"
-  env -u DATABASE_URL -u SESSION_SECRET -u ENCRYPTION_KEY -u GIT_SHA -u GITHUB_TOKEN -u STUDIO_RUNS -u ALLOWED_PRIVATE_LLM_HOSTS -u ISSUE_REPORT_URL "$@" \
+  env -u DATABASE_URL -u SESSION_SECRET -u ENCRYPTION_KEY -u GIT_SHA -u GITHUB_TOKEN -u STUDIO_RUNS -u STUDIO_TASK_BUILDS -u ALLOWED_PRIVATE_LLM_HOSTS -u ISSUE_REPORT_URL -u VERIFIER_API_KEY -u VERIFIER_BASE_URL -u VERIFIER_MODEL "$@" \
     docker compose -f "$file" --env-file /dev/null config --services | sort >"$work/$name.services"
 }
 config bundled
 config external DATABASE_URL=postgresql+asyncpg://u:p@db.example.com/studio GIT_SHA=abc1234
 config token GITHUB_TOKEN=ghp_test0123456789
 config runs STUDIO_RUNS=k3s
+config nobuilds STUDIO_RUNS=k3s STUDIO_TASK_BUILDS=off
 config hosts ALLOWED_PRIVATE_LLM_HOSTS=gw.internal,10.0.0.0/24
 config reporturl ISSUE_REPORT_URL=https://support.example.com/new
 config noreport ISSUE_REPORT_URL=
+config verifier VERIFIER_API_KEY=sk-judge-test VERIFIER_BASE_URL=https://judge.example.com/v1 VERIFIER_MODEL=openai/judge
 # deploy/compose/.env is where people set it, so it must reach the server from an env file too.
 printf 'ISSUE_REPORT_URL=https://support.example.com/from-env-file\n' >"$work/report.env"
-env -u DATABASE_URL -u SESSION_SECRET -u ENCRYPTION_KEY -u GIT_SHA -u GITHUB_TOKEN -u STUDIO_RUNS -u ALLOWED_PRIVATE_LLM_HOSTS -u ISSUE_REPORT_URL \
+env -u DATABASE_URL -u SESSION_SECRET -u ENCRYPTION_KEY -u GIT_SHA -u GITHUB_TOKEN -u STUDIO_RUNS -u STUDIO_TASK_BUILDS -u ALLOWED_PRIVATE_LLM_HOSTS -u ISSUE_REPORT_URL -u VERIFIER_API_KEY -u VERIFIER_BASE_URL -u VERIFIER_MODEL \
   docker compose -f "$file" --env-file "$work/report.env" config --format json >"$work/reportenvfile.json"
 
 python3 - "$work" <<'EOF'
@@ -43,10 +45,12 @@ bundled_started = open(f"{work}/bundled.services").read().split()
 token = json.load(open(f"{work}/token.json"))["services"]
 external_started = open(f"{work}/external.services").read().split()
 runs = json.load(open(f"{work}/runs.json"))["services"]
+nobuilds = json.load(open(f"{work}/nobuilds.json"))["services"]
 runs_started = open(f"{work}/runs.services").read().split()
 hosts = json.load(open(f"{work}/hosts.json"))["services"]
 reporturl = json.load(open(f"{work}/reporturl.json"))["services"]
 noreport = json.load(open(f"{work}/noreport.json"))["services"]
+verifier = json.load(open(f"{work}/verifier.json"))["services"]
 failures = 0
 
 
@@ -133,6 +137,15 @@ check(
     "GITHUB_TOKEN reaches no other service",
     all("ghp_test0123456789" not in json.dumps(token[s]) for s in token if s != "server"),
 )
+check(
+    "the verifier settings reach the server",
+    {name: verifier["server"]["environment"].get(name) for name in ("VERIFIER_API_KEY", "VERIFIER_BASE_URL", "VERIFIER_MODEL")}
+    == {"VERIFIER_API_KEY": "sk-judge-test", "VERIFIER_BASE_URL": "https://judge.example.com/v1", "VERIFIER_MODEL": "openai/judge"},
+)
+check(
+    "the verifier key reaches no other service",
+    all("sk-judge-test" not in json.dumps(verifier[s]) for s in verifier if s != "server"),
+)
 check("server gets an empty GITHUB_TOKEN when none is set", not bundled["server"]["environment"].get("GITHUB_TOKEN"))
 check("server keeps the shared settings next to GITHUB_TOKEN", token["server"]["environment"]["ENV"] == "production")
 
@@ -189,6 +202,31 @@ check(
     and (claim_volume, mount_path) in mounts("server", runs),
 )
 check("the results volume is a named volume of the project", claim_volume in json.load(open(f"{work}/runs.json")).get("volumes", {}))
+# Tasks without a declared image: runners build them with BuildKit and push to a registry on the node
+# IP (init-k3s.sh), which containerd pulls from over HTTP (k3s-registries.yaml).
+build_registry = env.get("HARBOR_TASK_BUILD_REGISTRY", "")
+node_ip = next((w.split("=", 1)[1] for w in " ".join(k3s.get("command", [])).split() if w.startswith("--node-ip=")), "")
+registries = {m["target"]: m["source"] for m in k3s.get("volumes", [])}.get("/etc/rancher/k3s/registries.yaml")
+registries_text = open(registries).read() if registries else ""
+check(
+    "server passes the task image builder and registry to runners",
+    env.get("HARBOR_TASK_BUILDKIT_ADDRESS", "").startswith("tcp://") and bool(build_registry),
+)
+check("the task image registry listens on the k3s node IP", bool(node_ip) and build_registry.split(":")[0] == node_ip)
+check(
+    "k3s pulls from HARBOR_TASK_BUILD_REGISTRY over HTTP",
+    f'"{build_registry}":' in registries_text and f'"http://{build_registry}"' in registries_text,
+)
+BUILDER = ("HARBOR_TASK_BUILDKIT_ADDRESS", "HARBOR_TASK_BUILD_REGISTRY")
+check(
+    "runs-init gets the server's task image builder settings, which decide whether it applies the builder",
+    all(init.get("environment", {}).get(name) == env.get(name) for name in BUILDER),
+)
+check(
+    "STUDIO_TASK_BUILDS=off gives the server and runs-init no task image builder",
+    all(nobuilds[service].get("environment", {}).get(name) == "" for service in ("server", "runs-init") for name in BUILDER),
+)
+check("k3s keeps built task images in the task-images volume", ("task-images", "/var/lib/agent-studio/task-images") in mounts("k3s", runs))
 kubeconfig_dir = posixpath.dirname(env.get("KUBECONFIG", ""))
 writer = {m["target"]: m["source"] for m in init.get("volumes", [])}.get(kubeconfig_dir)
 check(

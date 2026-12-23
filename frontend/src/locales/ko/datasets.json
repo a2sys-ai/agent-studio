@@ -47,9 +47,13 @@
   "list": {
     "loading": "Dataset을 불러오는 중…",
     "noMatch": "일치하는 dataset이 없습니다.",
-    "notRunnable": "아직 실행할 수 없음",
+    "notRunnable": "실행할 수 없음",
+    "partlyRunnable": "일부만 실행 가능",
+    "partlyRunnableTip_one": "이 환경에서 실행할 수 없는 문제가 {{count}}개 있습니다. 실행할 때 이 문제는 제외해주세요.",
+    "partlyRunnableTip_other": "이 환경에서 실행할 수 없는 문제가 {{count}}개 있습니다. 실행할 때 이 문제는 제외해주세요.",
     "publishedSwitch": "공개 중. 누르면 비공개로 전환",
     "unpublishedSwitch": "비공개. 누르면 공개",
+    "unrunnableImageMissing": "이 환경에서는 실행할 수 없는 데이터셋입니다. 다른 데이터셋을 선택해주세요.",
     "usedInExperiments_one": "Experiment {{count}}개에서 사용 중",
     "usedInExperiments_other": "Experiment {{count}}개에서 사용 중"
   },

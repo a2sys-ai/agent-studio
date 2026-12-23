@@ -14,9 +14,12 @@ import json
 import logging
 import os
 import shutil
+import socket
 import stat
 import sys
 import tempfile
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -201,15 +204,17 @@ class _Pod:
         )
 
 
-def _task_dir(tmp: Path, *, compose: bool = False) -> Path:
+def _task_dir(tmp: Path, *, compose: bool = False, dockerfile: bool = False) -> Path:
     env_dir = tmp / "environment"
     env_dir.mkdir(parents=True, exist_ok=True)
     if compose:
         (env_dir / "docker-compose.yaml").write_text("services:\n  main:\n    build: .\n")
+    if dockerfile:
+        (env_dir / "Dockerfile").write_text("FROM python:3.11-slim\n")
     return env_dir
 
 
-def _create(tmp: Path, *, image: str | None = IMAGE, phases=(), compose=False):
+def _create(tmp: Path, *, image: str | None = IMAGE, phases=(), compose=False, dockerfile=False):
     """Build the environment the way harbor does from the server's job.yaml block."""
     config = TrialEnvironmentConfig.model_validate(
         {"import_path": IMPORT_PATH, "kwargs": {"namespace": NAMESPACE}}
@@ -217,7 +222,7 @@ def _create(tmp: Path, *, image: str | None = IMAGE, phases=(), compose=False):
     trial_dir = tmp / "hello-world__k8s01"
     return EnvironmentFactory.create_environment_from_config(
         config,
-        environment_dir=_task_dir(tmp, compose=compose),
+        environment_dir=_task_dir(tmp, compose=compose, dockerfile=dockerfile),
         environment_name="hello-world",
         session_id=f"{trial_dir.name}__env",
         trial_paths=TrialPaths(trial_dir=trial_dir),
@@ -282,18 +287,26 @@ def _trial(
     image=IMAGE,
     force_build=False,
     compose=False,
+    dockerfile=False,
     **environ,
 ):
     """Run start, one exec, and stop. Returns (env, exec result or the exception, gcloud log)."""
     path, log = _fake_gcloud(tmp)
-    environ = {**RUNNER, **CLUSTER, "PATH": path, **environ}
+    # No builder unless the caller passes BUILDER, whatever the shell running this has set.
+    environ = {
+        **RUNNER,
+        **CLUSTER,
+        **dict.fromkeys(BUILDER),
+        "PATH": environ.pop("PATH", path),
+        **environ,
+    }
     outcome = None
     with (
         _environ(**environ),
         cluster.serving(),
         _replaced(detached_exec, _ORIGINAL_EXEC=pod, RETRY_INTERVAL_SEC=0),
     ):
-        env = _create(tmp, image=image, compose=compose)
+        env = _create(tmp, image=image, compose=compose, dockerfile=dockerfile)
         _quiet(env)
 
         async def run():
@@ -374,6 +387,163 @@ def _check_mirror() -> None:
         image = cluster.created[0][1].spec.containers[0].image if cluster.created else None
         if isinstance(outcome, Exception) or image != f"{mirror}/{IMAGE}" or gcloud:
             failures.append(f"mirror rewrite changed: {image!r}, {outcome!r}, gcloud={gcloud!r}")
+
+
+BUILDER = {
+    "HARBOR_TASK_BUILDKIT_ADDRESS": "tcp://buildkitd:1234",
+    "HARBOR_TASK_BUILD_REGISTRY": "192.0.2.10:5000",
+}
+
+
+def _fake_buildctl(tmp: Path, exit_code: int) -> tuple[str, Path]:
+    """A PATH (with the fake gcloud) whose buildctl records its argv and exits with `exit_code`."""
+    path, _ = _fake_gcloud(tmp)
+    log = tmp / "buildctl.log"
+    log.write_text("")
+    script = tmp / "bin" / "buildctl"
+    script.write_text(f'#!/bin/sh\necho "$*" >> {log}\necho "step failed"\nexit {exit_code}\n')
+    script.chmod(script.stat().st_mode | stat.S_IEXEC)
+    return path, log
+
+
+def _built_trial(tmp: Path, *, cached: bool, exit_code: int = 0):
+    """A task without `docker_image` but with a Dockerfile, under the local builder settings.
+    Returns (cluster, outcome, buildctl argv lines, manifest lookups)."""
+    cluster = _Cluster()
+    path, log = _fake_buildctl(tmp, exit_code)
+    lookups: list[str] = []
+
+    def manifest_exists(image):
+        lookups.append(image)
+        return cached
+
+    with _replaced(kubernetes_environment, _manifest_exists=manifest_exists):
+        env, outcome, _ = _trial(
+            tmp, cluster, _Pod(), image=None, dockerfile=True, PATH=path, **BUILDER
+        )
+    return env, cluster, outcome, log.read_text().splitlines(), lookups
+
+
+def _check_built_image() -> None:
+    """Missing from the registry: built once, pushed, and the pod runs the built image."""
+    with tempfile.TemporaryDirectory() as tmp:
+        env, cluster, outcome, builds, lookups = _built_trial(Path(tmp), cached=False)
+        expected = f"192.0.2.10:5000/tasks:{env.environment_id}"
+        image = cluster.created[0][1].spec.containers[0].image if cluster.created else None
+        if isinstance(outcome, Exception) or image != expected:
+            failures.append(f"built task pod runs {image!r}, not {expected!r}: {outcome!r}")
+        if lookups != [expected]:
+            failures.append(f"registry lookups were {lookups}, not one for {expected!r}")
+        if len(builds) != 1:
+            failures.append(f"buildctl ran {len(builds)} times, not once: {builds}")
+        elif (
+            "--addr tcp://buildkitd:1234 build --frontend dockerfile.v0" not in builds[0]
+            or f"type=image,name={expected},push=true,registry.insecure=true" not in builds[0]
+            or f"context={env.environment_dir} " not in builds[0]
+        ):
+            failures.append(f"buildctl argv changed: {builds[0]}")
+
+
+def _check_cached_image() -> None:
+    """Already in the registry: no build, and the pod runs it."""
+    with tempfile.TemporaryDirectory() as tmp:
+        env, cluster, outcome, builds, _ = _built_trial(Path(tmp), cached=True)
+        image = cluster.created[0][1].spec.containers[0].image if cluster.created else None
+        if isinstance(outcome, Exception) or image != f"192.0.2.10:5000/tasks:{env.environment_id}":
+            failures.append(f"cached image not used: {image!r}, {outcome!r}")
+        if builds:
+            failures.append(f"a cached image was built again: {builds}")
+
+
+def _check_manifest_lookup() -> None:
+    """The registry lookup asks for the tag's manifest: found on 200, missing on 404 and when
+    nothing answers, so a missing image is built rather than failing the trial."""
+    asked: list[tuple[str, str]] = []
+
+    class Registry(BaseHTTPRequestHandler):
+        def do_HEAD(self) -> None:
+            asked.append((self.path, self.headers.get("Accept", "")))
+            self.send_response(200 if self.path == "/v2/tasks/manifests/present" else 404)
+            self.end_headers()
+
+        def log_message(self, *args) -> None:
+            pass
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Registry) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        address = f"127.0.0.1:{server.server_address[1]}"
+        found = kubernetes_environment._manifest_exists(f"{address}/tasks:present")
+        missing = kubernetes_environment._manifest_exists(f"{address}/tasks:absent")
+        server.shutdown()
+    # Bound but not listening, so the port refuses and no other process can take it meanwhile.
+    with contextlib.closing(socket.socket()) as unused:
+        unused.bind(("127.0.0.1", 0))
+        closed = f"127.0.0.1:{unused.getsockname()[1]}"
+        refused = kubernetes_environment._manifest_exists(f"{closed}/tasks:present")
+    if (found, missing, refused) != (True, False, False):
+        failures.append(f"manifest lookup: 200, 404, refused gave {(found, missing, refused)}")
+    paths = [path for path, _ in asked]
+    if paths != ["/v2/tasks/manifests/present", "/v2/tasks/manifests/absent"]:
+        failures.append(f"manifest lookup asked for {paths}")
+    wanted = kubernetes_environment.prebuilt_image._MANIFEST_ACCEPT
+    if any(accept != wanted for _, accept in asked):
+        failures.append(f"manifest lookup sent another Accept header: {asked}")
+
+
+def _check_failed_build() -> None:
+    """A failed build ends the trial before any pod, with buildctl's last lines after the
+    user-facing reason."""
+    with tempfile.TemporaryDirectory() as tmp:
+        _, cluster, outcome, _, _ = _built_trial(Path(tmp), cached=False, exit_code=1)
+        text = str(outcome)
+        if not isinstance(outcome, RuntimeError) or not text.startswith(
+            "Could not prepare the environment of task 'hello-world'."
+        ):
+            failures.append(f"failed build raised {outcome!r}")
+        elif "step failed" not in text:
+            failures.append(f"failed build dropped buildctl's output: {text!r}")
+        if cluster.created:
+            failures.append("a task pod was created after a failed build")
+
+
+def _check_cancelled_build() -> None:
+    """When harbor's build_timeout_sec cancels `start` mid-build, buildctl does not outlive it."""
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        path, _ = _fake_gcloud(tmp)
+        pid_file = tmp / "buildctl.pid"
+        script = tmp / "bin" / "buildctl"
+        script.write_text(f"#!/bin/sh\necho $$ > {pid_file}\nexec sleep 30\n")
+        script.chmod(script.stat().st_mode | stat.S_IEXEC)
+        cluster = _Cluster()
+        with (
+            _environ(**RUNNER, **CLUSTER, PATH=path, **BUILDER),
+            cluster.serving(),
+            _replaced(kubernetes_environment, _manifest_exists=lambda image: False),
+        ):
+            env = _create(tmp, image=None, dockerfile=True)
+            _quiet(env)
+
+            async def run():
+                async with asyncio.timeout(1):
+                    await env.start(force_build=False)
+
+            try:
+                asyncio.run(run())
+                failures.append("start under an expired timeout returned")
+            except TimeoutError:
+                pass
+        pid = int(pid_file.read_text()) if pid_file.exists() else None
+        alive = True
+        if pid is not None:
+            try:
+                os.kill(pid, 0)
+            except ProcessLookupError:
+                alive = False
+        if pid is None or alive:
+            failures.append(f"buildctl {pid} still runs after the start was cancelled")
+        if cluster.created:
+            failures.append("a task pod was created after a cancelled build")
 
 
 def _check_refused(label: str, needle: str, **kwargs) -> None:
@@ -487,9 +657,34 @@ def main() -> int:
     _check_incluster_client()
     _check_trial()
     _check_mirror()
-    _check_refused("undeclared image", "docker_image", image=None)
-    _check_refused("undeclared compose image", "docker_image", image=None, compose=True)
+    _check_refused("undeclared image", "prebuilt environment", image=None, dockerfile=True)
+    _check_refused("undeclared compose image", "cannot build", image=None, compose=True)
+    _check_refused(
+        "no image, no Dockerfile, no builder",
+        "Task 'hello-world' comes with no environment to start, so it cannot run here. Choose "
+        "another dataset.",
+        image=None,
+    )
     _check_refused("force_build", "force_build", force_build=True)
+    _check_built_image()
+    _check_cached_image()
+    _check_manifest_lookup()
+    _check_failed_build()
+    _check_refused(
+        "no image and no Dockerfile",
+        "Task 'hello-world' comes with no environment to start, so it cannot run here. Choose "
+        "another dataset.",
+        image=None,
+        **BUILDER,
+    )
+    _check_cancelled_build()
+    _check_refused(
+        "compose task without image under the builder",
+        "This install cannot build the environment of task 'hello-world'.",
+        image=None,
+        compose=True,
+        **BUILDER,
+    )
     _check_refused(
         "other namespace", "differs from the runner pod's namespace", K8S_POD_NAMESPACE="runners"
     )
@@ -502,8 +697,9 @@ def main() -> int:
     if failures:
         return 1
     print(
-        "OK: preflight without gcloud, factory, in-cluster client, declared image, refusals "
-        "before the pod, owner, start and exit records, reattached exec, egress probe target"
+        "OK: preflight without gcloud, factory, in-cluster client, declared image, built and "
+        "cached image, failed and cancelled build, refusals before the pod, owner, start and "
+        "exit records, reattached exec, egress probe target"
     )
     return 0
 

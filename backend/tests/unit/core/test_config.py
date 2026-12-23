@@ -14,6 +14,8 @@ SHELL_SETTINGS = (
     "EXECUTION_CLUSTERS",
     "K8S_JOB_STORAGE_CLAIM",
     "K8S_JOB_STORAGE_MOUNT_PATH",
+    "HARBOR_TASK_BUILDKIT_ADDRESS",
+    "HARBOR_TASK_BUILD_REGISTRY",
 )
 
 
@@ -69,6 +71,30 @@ def test_harbor_job_image_is_empty_when_not_injected(monkeypatch):
     monkeypatch.delenv("HARBOR_JOB_IMAGE", raising=False)
 
     assert Settings(_env_file=None).harbor_job_image == ""
+
+
+BUILDER = {
+    "harbor_task_buildkit_address": "tcp://buildkitd:1234",
+    "harbor_task_build_registry": "r:5000",
+}
+
+
+@pytest.mark.parametrize(
+    ("environment", "builder", "builds"),
+    [
+        ("gke", {}, True),
+        ("kubernetes", {}, False),
+        ("kubernetes", BUILDER, True),
+        ("kubernetes", {"harbor_task_buildkit_address": "tcp://buildkitd:1234"}, False),
+        ("kubernetes", {"harbor_task_build_registry": "r:5000"}, False),
+    ],
+)
+def test_only_a_deployment_with_a_builder_builds_task_images(environment, builder, builds):
+    """Cloud Build makes a `gke` deployment's task images, and a `kubernetes` one builds them only
+    with both its BuildKit address and registry set."""
+    settings = Settings(_env_file=None, harbor_environment=environment, **builder)
+
+    assert settings.task_image_build_configured is builds
 
 
 def test_results_bucket_comes_from_the_write_prefix(monkeypatch):

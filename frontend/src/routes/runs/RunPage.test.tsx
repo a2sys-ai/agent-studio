@@ -942,6 +942,72 @@ describe('목업과 맞춘 표시', () => {
   })
 })
 
+describe('failure of an evicted runner', () => {
+  const DISK = 'Evicted: The node was low on resource: ephemeral-storage. '
+
+  it('shows the next step for low node disk and keeps the operator step and raw message under Details', async () => {
+    const user = userEvent.setup()
+    runs = [repeat(1, { status: 'failed', runner_exit_reason: DISK })]
+    renderAt(repeatAt('r1'))
+
+    expect(await screen.findByText(tr('runs.repeatView.evictedDisk'))).toBeInTheDocument()
+    const counts = { done: /\d+/, total: /\d+/, left: /\S+/ }
+    expect(screen.getByText(trPattern('runs.repeatView.failedCounts', counts))).toBeInTheDocument()
+    expect(
+      screen.queryByText(trPattern('runs.repeatView.failedNote', counts)),
+    ).not.toBeInTheDocument()
+    const details = screen.getByText(tr('runs.repeatView.evictedDetails')).closest('details')
+    expect(details).not.toHaveAttribute('open')
+    await user.click(screen.getByText(tr('runs.repeatView.evictedDetails')))
+    expect(details).toHaveAttribute('open')
+    expect(details).toHaveTextContent(tr('runs.repeatView.evictedDiskStep'))
+    expect(details).toHaveTextContent(DISK.trim())
+  })
+
+  it('shows the resource note and its operator step for an eviction that is not about disk', async () => {
+    runs = [
+      repeat(1, {
+        status: 'failed',
+        runner_exit_reason: 'Evicted: The node was low on resource: memory. ',
+      }),
+    ]
+    renderAt(repeatAt('r1'))
+
+    expect(await screen.findByText(tr('runs.repeatView.evicted'))).toBeInTheDocument()
+    expect(screen.queryByText(tr('runs.repeatView.evictedDisk'))).not.toBeInTheDocument()
+    const details = screen.getByText(tr('runs.repeatView.evictedDetails')).closest('details')
+    expect(details).toHaveTextContent(tr('runs.repeatView.evictedStep'))
+    expect(details).not.toHaveTextContent(tr('runs.repeatView.evictedDiskStep'))
+  })
+
+  // kubelet's own wording for each kind of limit (`pkg/kubelet/eviction/helpers.go`).
+  it.each([
+    'Evicted: Pod ephemeral local storage usage exceeds the total limit of containers 4Gi. ',
+    'Evicted: Container harbor exceeded its local ephemeral storage limit "4Gi". ',
+    'Evicted: Usage of EmptyDir volume "jobs" exceeds the limit "4Gi". ',
+  ])(
+    'asks to split the problems, not to add node disk, when a run goes over its own disk limit: %s',
+    async (reason) => {
+      runs = [repeat(1, { status: 'failed', runner_exit_reason: reason })]
+      renderAt(repeatAt('r1'))
+
+      expect(await screen.findByText(tr('runs.repeatView.evictedDiskLimit'))).toBeInTheDocument()
+      expect(screen.queryByText(tr('runs.repeatView.evictedDisk'))).not.toBeInTheDocument()
+      const details = screen.getByText(tr('runs.repeatView.evictedDetails')).closest('details')
+      expect(details).toHaveTextContent(tr('runs.repeatView.evictedDiskLimitStep'))
+      expect(details).not.toHaveTextContent(tr('runs.repeatView.evictedDiskStep'))
+    },
+  )
+
+  it('shows no eviction note for an ending that is not an eviction', async () => {
+    runs = [repeat(1, { status: 'failed', runner_exit_reason: 'Error (exit code 1)' })]
+    renderAt(repeatAt('r1'))
+
+    expect(await screen.findByText(tr('runs.repeatView.failedTitle'))).toBeInTheDocument()
+    expect(screen.queryByText(tr('runs.repeatView.evictedDetails'))).not.toBeInTheDocument()
+  })
+})
+
 describe('Raw log', () => {
   const STORED = /결과 저장소에 남긴 로그 파일\(job\.log\)/
   const pod = () => trPattern('runs.repeatView.logPod')

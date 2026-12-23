@@ -145,13 +145,16 @@ PACKAGES = {
 }
 
 
-def _package_registry(tags=None, tasks=None):
-    """With `tags` or `tasks` given, every package gets that response."""
+def _package_registry(tags=None, tasks=None, registry=(), packages=PACKAGES):
+    """With `tags` or `tasks` given, every package gets that response. `registry` is registry.json,
+    and a package missing from `packages` has no latest tag."""
     by_version = {
-        f"eq.{version_id}": (org, names) for (org, _), (version_id, _, names) in PACKAGES.items()
+        f"eq.{version_id}": (org, names) for (org, _), (version_id, _, names) in packages.items()
     }
 
     def handler(request: httpx.Request) -> httpx.Response:
+        if str(request.url) == REGISTRY_URL:
+            return httpx.Response(200, json=list(registry))
         assert request.headers["apikey"] == PACKAGE_REGISTRY_KEY
         table = str(request.url.copy_with(query=None)).removeprefix(f"{PACKAGE_REGISTRY_URL}/")
         params = request.url.params
@@ -161,7 +164,9 @@ def _package_registry(tags=None, tasks=None):
                 params["package.org.name"].removeprefix("eq."),
                 params["package.name"].removeprefix("eq."),
             )
-            version_id, digest, _ = PACKAGES[key]
+            if key not in packages:
+                return httpx.Response(200, json=[])
+            version_id, digest, _ = packages[key]
             latest = [{"dataset_version": {"id": version_id, "content_hash": digest}}]
             return httpx.Response(200, json=latest if tags is None else tags)
         assert table == "dataset_version_task"
@@ -189,10 +194,58 @@ async def test_a_package_dataset_is_pinned_by_its_latest_digest_with_org_task_na
     assert deepswe.task_names == ("datacurve/abs-module-cache-flags",)
 
 
-async def test_a_package_dataset_without_a_latest_tag_raises_a_registry_error():
-    async with _client(_package_registry(tags=[])) as registry:
+async def test_a_registry_json_name_with_a_slash_is_listed_from_the_hub():
+    """harbor runs such a name as the Hub package, so the Hub's latest digest and `org/name` tasks
+    are listed. A name the Hub does not have is left out without failing the list."""
+    registry_json = [
+        {"name": name, "version": "1.0", "tasks": []}
+        for name in ("scale-ai/swe-atlas-qna", "org/missing", "terminal-bench/terminal-bench-2-1")
+    ]
+    packages = {**PACKAGES, ("scale-ai", "swe-atlas-qna"): ("dv-3", "0e26bc03", ("task-1",))}
+    async with _client(_package_registry(registry=registry_json, packages=packages)) as registry:
+        listed = await registry.list_package_datasets()
+
+    assert [(entry.name, entry.version, entry.task_names) for entry in listed] == [
+        (
+            "terminal-bench/terminal-bench-2-1",
+            "sha256:7d7bdc1c",
+            ("terminal-bench/fix-git", "terminal-bench/regex-log"),
+        ),
+        ("datacurve/deep-swe-1-1", "sha256:5affcd53", ("datacurve/abs-module-cache-flags",)),
+        ("scale-ai/swe-atlas-qna", "sha256:0e26bc03", ("scale-ai/task-1",)),
+    ]
+
+
+async def test_a_hub_outage_for_a_registry_json_name_fails_the_list_without_caching_it():
+    """Only a name the Hub has no latest version of is left out. An outage fails the list, so the
+    next lookup asks again instead of keeping a list without that name."""
+    registry_json = [{"name": "scale-ai/swe-atlas-qna", "version": "1.0", "tasks": []}]
+    packages = {**PACKAGES, ("scale-ai", "swe-atlas-qna"): ("dv-3", "0e26bc03", ("task-1",))}
+    answers = _package_registry(registry=registry_json, packages=packages)
+    down = True
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if down and request.url.params.get("package.name") == "eq.swe-atlas-qna":
+            return httpx.Response(503)
+        return answers(request)
+
+    async with _client(handler) as registry:
         with pytest.raises(HarborRegistryError):
             await registry.list_package_datasets()
+        down = False
+        listed = await registry.list_package_datasets()
+
+    assert [entry.name for entry in listed][-1] == "scale-ai/swe-atlas-qna"
+
+
+async def test_a_package_dataset_without_a_latest_tag_raises_a_registry_error():
+    """A registry problem (502), not `PackageVersionNotFound`, which callers answer as a version
+    the request must fix (422)."""
+    async with _client(_package_registry(tags=[])) as registry:
+        with pytest.raises(HarborRegistryError) as raised:
+            await registry.list_package_datasets()
+
+    assert not isinstance(raised.value, PackageVersionNotFound)
 
 
 async def test_a_redacted_package_task_raises_a_registry_error():

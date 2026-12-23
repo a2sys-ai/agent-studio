@@ -39,11 +39,11 @@ from studio.models.catalog import (
     ModelRead,
     TaskEnvironment,
     TaskRun,
+    UnrunnableCode,
 )
 from studio.models.scoring import SCORING_METHODS, score_config
 from studio.providers.github import GitHubError
 from studio.providers.harbor.registry import (
-    PACKAGE_DATASETS,
     Dataset,
     HarborRegistryClient,
     HarborRegistryError,
@@ -62,7 +62,12 @@ from studio.providers.llm.openai_compatible import (
 from studio.providers.llm.openrouter import OpenRouterClient, OpenRouterError
 from studio.services import datasets as dataset_profiles
 from studio.services.api_keys import decrypt_api_key, find_api_key
-from studio.services.task_tomls import stored_task_tomls
+from studio.services.task_tomls import (
+    package_tasks_without_image,
+    stored_task_tomls,
+    tasks_never_run,
+    tasks_without_image,
+)
 
 router = APIRouter(prefix="/api", tags=["catalog"])
 
@@ -76,7 +81,10 @@ KEY_REJECTED = (
 REGISTRY_UNAVAILABLE = "The dataset registry could not be reached. Try again in a moment."
 DATASET_NOT_FOUND = "This dataset version could not be found. Open the dataset again from the list."
 # Why an entry in the admin's full list cannot run. Shown as-is in the screen's tooltip.
-SLASH_NAME_UNRUNNABLE = "The name contains '/', so it cannot run yet."
+IMAGE_MISSING_UNRUNNABLE = "This dataset cannot run in this environment. Choose another dataset."
+UNRUNNABLE_REASONS: dict[UnrunnableCode, str] = {
+    "image_missing": IMAGE_MISSING_UNRUNNABLE,
+}
 REGISTRY_NOT_PINNABLE = (
     "Registry datasets are published per version. Publish that version from All registry."
 )
@@ -227,11 +235,10 @@ async def list_datasets(
     """Published (name, version) pairs. Admins pass `all` to also get unpublished and unrunnable
     entries.
 
-    registry.json entries with '/' in the name cannot run: harbor resolves them as packages that
-    filter tasks by `org/name`, which bare registry.json task names never match (harbor 0.25.0
-    `PackageTaskId.get_name`). Custom repository entries cannot either, since harbor refuses `repo`
-    with such a name (`DatasetConfig`). Package registry entries already use `org/name`.
-    The tasks lookup still answers for entries that cannot run.
+    Names with '/' come from the Hub only (`_listed_source`). On a deployment that cannot build
+    task images, an entry none of whose tasks declares an image cannot run, and one where only some
+    do is listed with how many cannot (`_without_image`). On any deployment, so do tasks that run
+    nowhere (`tasks_never_run`). The tasks lookup still answers for entries that cannot run.
     """
     if all and not is_dataset_admin(user):
         raise Forbidden(DATASET_ADMIN_ONLY, code="dataset_admin_only")
@@ -240,28 +247,42 @@ async def list_datasets(
     async with request.app.state.session_factory() as session:
         profiles = await dataset_profiles.list_profiles(session)
         publications = await dataset_profiles.list_publications(session)
-    listed = []
+    candidates = []
     for source, latest in await _datasets(registry):
-        profile = profiles.get(latest.name)
         version = _listed_version(source, latest, profiles)
         publication = publications.get((latest.name, version))
-        runnable = _runnable(source, latest.name)
-        if not all and not (runnable and publication):
+        if not all and not publication:
             continue
         shown = latest
         if version != latest.version:
             shown = await _pinned(registry, source, latest.name, version)
             if shown is None:
                 continue
+        candidates.append((source, latest, shown, publication))
+    without_image = await _without_image(
+        registry, request, [shown for _s, _l, shown, _p in candidates]
+    )
+    listed = []
+    for source, latest, shown, publication in candidates:
+        task_count = len(shown.task_names)
+        unrunnable_tasks = len(without_image.get((shown.name, shown.version), ()))
+        code: UnrunnableCode | None = (
+            "image_missing" if task_count and unrunnable_tasks >= task_count else None
+        )
+        if not all and code is not None:
+            continue
+        profile = profiles.get(latest.name)
         listed.append(
             DatasetRead(
                 name=shown.name,
                 version=shown.version,
                 latest_version=latest.version,
-                task_count=len(shown.task_names),
+                task_count=task_count,
                 source=source,
-                runnable=runnable,
-                unrunnable_reason=None if runnable else SLASH_NAME_UNRUNNABLE,
+                runnable=code is None,
+                unrunnable_reason=None if code is None else UNRUNNABLE_REASONS[code],
+                unrunnable_code=code,
+                unrunnable_task_count=unrunnable_tasks if code is None else 0,
                 registry_description=shown.description if isinstance(shown, Dataset) else "",
                 takes_verifier_model=shown.name in VERIFIER_MODEL_DATASETS,
                 scoring=score_config(shown.name),
@@ -278,8 +299,42 @@ async def list_datasets(
     return listed
 
 
-def _runnable(source: DatasetSource, name: str) -> bool:
+def _listed_source(source: DatasetSource, name: str) -> bool:
+    """Whether an entry is listed from this source. harbor 0.25.0 resolves a name with '/' as a Hub
+    package (`DatasetConfig.is_package`), so registry.json names with '/' are listed from the Hub
+    (`HarborRegistryClient.list_package_datasets`), and custom repository entries with one are left
+    out, since harbor refuses `repo` with such a name."""
     return source == "hub" or "/" not in name
+
+
+async def _without_image(
+    registry: HarborRegistryClient, request: Request, entries: list[Dataset | PackageDataset]
+) -> dict[tuple[str, str], frozenset[str]]:
+    """Per (name, version), the tasks this deployment cannot run for want of a declared image,
+    when it cannot build task images (`Settings.task_image_build_configured`). Registry and custom
+    entries read only the DB copy, so the list makes no GitHub call; a task the sync has not stored
+    yet is not counted until it is stored, while a task on neither GitHub nor Hugging Face or of a
+    version whose image cannot be pulled is counted at once (`tasks_without_image`), as is a known
+    Compose task on a deployment that does not run them (`Settings.runs_compose_tasks`). With a
+    builder only those last tasks are counted (`tasks_never_run`)."""
+    datasets = [entry for entry in entries if isinstance(entry, Dataset)]
+    settings = get_settings()
+    if settings.task_image_build_configured:
+        return tasks_never_run(datasets, runs_compose=settings.runs_compose_tasks)
+    packages = [
+        (entry.name, entry.version) for entry in entries if isinstance(entry, PackageDataset)
+    ]
+    async with request.app.state.session_factory() as session:
+        stored = await tasks_without_image(
+            session,
+            registry,
+            datasets,
+            request.app.state.task_toml_sync.heads,
+            read_unstored=False,
+            runs_compose=settings.runs_compose_tasks,
+        )
+    # The connection is closed before the package registry is called.
+    return stored | await package_tasks_without_image(registry, packages)
 
 
 def _listed_version(
@@ -310,7 +365,7 @@ async def _publish_defaults_once(request: Request, registry: HarborRegistryClien
     versions = [
         (item.name, _listed_version(source, item, profiles))
         for source, item in datasets
-        if _runnable(source, item.name)
+        if _listed_source(source, item.name)
     ]
     if not versions:
         return
@@ -376,19 +431,21 @@ async def pin_dataset_version(
 ) -> DatasetProfileRead:
     """Change the version a Hub or custom repository dataset shows. A published dataset moves
     its publication to the new version. Task sets and runs on the old version stay on it."""
-    if name in PACKAGE_DATASETS:
+    if "/" in name:
         # Tags and revisions move, so a pin on them would mix versions in publication and stats.
         if not payload.version.startswith("sha256:"):
             raise VersionNotFound(VERSION_NOT_FOUND)
         try:
             await registry.package_dataset(name, payload.version)
-            [latest] = [
-                item for item in await registry.list_package_datasets() if item.name == name
-            ]
+            head = [item for item in await registry.list_package_datasets() if item.name == name]
         except PackageVersionNotFound as exc:
             raise VersionNotFound(VERSION_NOT_FOUND) from exc
         except HarborRegistryError as exc:
             raise BadGateway(REGISTRY_UNAVAILABLE, code="registry_unavailable") from exc
+        # A Hub version can exist for a name the list leaves out.
+        if not head:
+            raise ValidationFailed(REGISTRY_NOT_PINNABLE, code="registry_not_pinnable")
+        [latest] = head
     else:
         try:
             head = [item for item in await registry.list_repo_datasets() if item.name == name]
@@ -494,7 +551,7 @@ async def _version(
             ),
             None,
         )
-    if found is None and name in PACKAGE_DATASETS:
+    if found is None and "/" in name:
         # A pinned Hub version is not latest, so it is not in the list.
         try:
             found = await registry.package_dataset(name, version)
@@ -611,7 +668,9 @@ async def _datasets(
 ) -> list[tuple[DatasetSource, Dataset | PackageDataset]]:
     try:
         datasets: list[tuple[DatasetSource, Dataset | PackageDataset]] = [
-            ("registry", dataset) for dataset in await registry.list_datasets()
+            ("registry", dataset)
+            for dataset in await registry.list_datasets()
+            if _listed_source("registry", dataset.name)
         ]
     except HarborRegistryError as exc:
         raise BadGateway(REGISTRY_UNAVAILABLE, code="registry_unavailable") from exc
@@ -626,7 +685,11 @@ async def _datasets(
     if not in_house:
         return datasets
     try:
-        datasets += [("inhouse", dataset) for dataset in await registry.list_repo_datasets()]
+        datasets += [
+            ("inhouse", dataset)
+            for dataset in await registry.list_repo_datasets()
+            if _listed_source("inhouse", dataset.name)
+        ]
     except GitHubError as exc:
         logger.warning("in-house datasets left out of the catalog: %s", exc)
     return datasets

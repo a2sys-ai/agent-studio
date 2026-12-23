@@ -1,7 +1,7 @@
 # About
 
 Agent Studio is a self-hosted tool for evaluating and improving AI agents on benchmarks. Trusting a single change to an agent can take hundreds of trials and thousands of recorded steps; Agent Studio is built to bear the load and, over time, to hand more of it to the agents themselves.
-Agent Studio is the foundation of a larger loop that starts in an agent's Traces and reaches down to the infrastructure it runs on, aimed at agents that finish more tasks, faster and for less. The current open-source version, v0.1.0, covers the first part of the loop:
+Agent Studio is the foundation of a larger loop that starts in an agent's Traces and reaches down to the infrastructure it runs on, aimed at agents that finish more tasks, faster and for less. The current open-source version, v0.1.1, covers the first part of the loop:
  
 - An environment to run agents on benchmarks and compare the results
 - Analysis of each agent action through Trace data, to find specific points to improve
@@ -19,7 +19,7 @@ Fork from the failing step to verify a fix
 ## Why Agent Studio?
 
 Improving an agent is iterative work, and Agent Studio is built to make experiments cheap to set up and easy to trust. A single Experiment holds a whole matrix of agents, commits, models and tasksets, any trial can be replayed up to a chosen step and branched from there, and every model call and tool call is kept in its Trace.
-With the current version, v0.1.0, users can:
+With the current version, v0.1.1, users can:
  
 - Run an agent from a commit in a GitHub repository. Each result is recorded with the commit and the model.
 - Compare two results on the same taskset down to the run details, and tell whether they really differ or only vary from repeat to repeat (Better, Worse, Uncertain).

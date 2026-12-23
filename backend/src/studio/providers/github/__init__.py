@@ -22,7 +22,11 @@ from studio.providers.github.repos import (
     GitHubNotFound,
     GitHubRateLimitedWithoutToken,
 )
-from studio.providers.github.sparse_checkout import read_commit_files, resolve_head
+from studio.providers.github.sparse_checkout import (
+    read_commit_files,
+    read_git_files,
+    resolve_head,
+)
 
 __all__ = [
     "Delivery",
@@ -43,6 +47,7 @@ __all__ = [
     "UserRepository",
     "app_jwt",
     "read_commit_files",
+    "read_git_files",
     "resolve_head",
     "signature_matches",
 ]

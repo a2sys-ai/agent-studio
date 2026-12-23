@@ -1011,6 +1011,27 @@ async def test_an_init_container_that_finished_its_work_is_not_the_exit_reason(m
     assert await exit_reason_of(monkeypatch, [pod]) == "Error (exit code 1)"
 
 
+EVICTION = "Pod ephemeral local storage usage exceeds the total limit of containers 4Gi. "
+
+
+async def test_an_evicted_pod_gives_the_eviction_message_over_its_container_ending(monkeypatch):
+    """The kubelet ends an evicted pod's container with a 1-second grace, so the container's own
+    ending (137 here) does not say why; the message the kubelet put on the pod does."""
+    killed = V1ContainerStateTerminated(exit_code=137, reason="Error")
+    pod = ended_pod(main=[a_container(jobs.CONTAINER_NAME, terminated=killed)])
+    pod.status.reason = "Evicted"
+    pod.status.message = EVICTION
+
+    assert await exit_reason_of(monkeypatch, [pod]) == f"Evicted: {EVICTION}"
+
+
+async def test_an_evicted_pod_without_a_container_ending_still_says_it_was_evicted(monkeypatch):
+    pod = ended_pod(main=[a_container(jobs.CONTAINER_NAME)])
+    pod.status.reason = "Evicted"
+
+    assert await exit_reason_of(monkeypatch, [pod]) == "Evicted"
+
+
 async def test_a_running_container_has_no_exit_reason(monkeypatch):
     pod = ended_pod(main=[a_container(jobs.CONTAINER_NAME)])
 

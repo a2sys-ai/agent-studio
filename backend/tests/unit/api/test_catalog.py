@@ -7,9 +7,14 @@ import pytest
 from fastapi.testclient import TestClient
 
 from studio import main
+from studio.api import catalog as catalog_api
 from studio.api import deps
 from studio.api.api_keys import get_llm_client
-from studio.api.catalog import SLASH_NAME_UNRUNNABLE, get_openrouter_client, get_registry_client
+from studio.api.catalog import (
+    IMAGE_MISSING_UNRUNNABLE,
+    get_openrouter_client,
+    get_registry_client,
+)
 from studio.api.deps import DEMO_USER
 from studio.core.config import DEMO_USER_EMAIL, Settings, get_settings
 from studio.database.tables import Role, TaskToml
@@ -79,6 +84,8 @@ def _listed(name, version, task_count, source, *, takes=False, score=None, **ove
         "source": source,
         "runnable": True,
         "unrunnable_reason": None,
+        "unrunnable_code": None,
+        "unrunnable_task_count": 0,
         "registry_description": "",
         "title": "",
         "description": "",
@@ -115,15 +122,17 @@ REGISTRY = [
     },
     # An upstream dataset whose grading step calls a model with an OpenAI key.
     {"name": "bixbench", "version": "1.5", "tasks": [_task("bix-1-q1")]},
-    # Some entries have '/' in the name; taking a single path segment would leave no way to call
-    # this version's tasks.
+    # Some entries have '/' in the name. harbor runs such a name as the Hub package, so it is
+    # listed from the Hub (`PACKAGE_TAGS`) rather than as this registry.json version.
     {"name": "scale-ai/swe-atlas-qna", "version": "1.0", "tasks": [_task("qna-1")]},
 ]
 
-# Latest version of each `PACKAGE_DATASETS` entry by package name, and its tasks by version id.
+# Latest version of each `PACKAGE_DATASETS` entry and registry.json name with '/' by package name,
+# and its tasks by version id.
 PACKAGE_TAGS = {
     "eq.terminal-bench-2-1": [{"dataset_version": {"id": "dv-1", "content_hash": "7d7bdc1c"}}],
     "eq.deep-swe-1-1": [{"dataset_version": {"id": "dv-2", "content_hash": "5affcd53"}}],
+    "eq.swe-atlas-qna": [{"dataset_version": {"id": "dv-3", "content_hash": "0e26bc03"}}],
 }
 PACKAGE_TASKS = {
     f"eq.{version_id}": [
@@ -132,6 +141,7 @@ PACKAGE_TASKS = {
     for version_id, org, names in (
         ("dv-1", "terminal-bench", ("fix-git", "regex-log")),
         ("dv-2", "datacurve", ("abs-module-cache-flags",)),
+        ("dv-3", "scale-ai", ("task-6905333b",)),
     )
 }
 
@@ -667,18 +677,11 @@ def test_datasets_carry_the_task_count_not_the_task_names():
         ),
         # An upstream dataset whose grading script calls a model also needs a grader model.
         _listed("bixbench", "1.5", 1, "registry", takes=True),
-        # registry.json entries with '/' cannot run: their task names are bare, while harbor
-        # filters package paths by org/name, so none match. Package registry entries do run.
-        _listed(
-            "scale-ai/swe-atlas-qna",
-            "1.0",
-            1,
-            "registry",
-            runnable=False,
-            unrunnable_reason=SLASH_NAME_UNRUNNABLE,
-        ),
         _listed("terminal-bench/terminal-bench-2-1", "sha256:7d7bdc1c", 2, "hub"),
         _listed("datacurve/deep-swe-1-1", "sha256:5affcd53", 1, "hub"),
+        # A registry.json name with '/' runs as the Hub package, so it is listed once, from the
+        # Hub, with its `org/name` tasks, and can run. Its grading step calls a model.
+        _listed("scale-ai/swe-atlas-qna", "sha256:0e26bc03", 1, "hub", takes=True),
         # A custom dataset repo version is its commit; "1.0.6" in registry.json could point at
         # other tasks once rebuilt under the same name.
         _listed("automationbench", IN_HOUSE_SHA, 2, "inhouse", score=AUTOMATIONBENCH_SCORE),
@@ -696,6 +699,7 @@ def _publish(client, name: str, version: str, published: bool = True):
 def test_a_user_outside_the_admin_list_sees_only_published_runnable_datasets(monkeypatch):
     with TestClient(_app()) as client:
         _publish(client, "bixbench", "1.5")
+        # The registry.json version of a name with '/' is not listed, even when published.
         _publish(client, "scale-ai/swe-atlas-qna", "1.0")
         monkeypatch.setattr(deps, "DEMO_USER", DEMO_USER)
 
@@ -723,9 +727,9 @@ def test_a_new_installation_publishes_only_its_runnable_datasets(monkeypatch):
     assert [(item["name"], item["published"], item["published_by"]) for item in everything] == [
         ("terminal-bench", True, None),
         ("bixbench", True, None),
-        ("scale-ai/swe-atlas-qna", False, None),
         ("terminal-bench/terminal-bench-2-1", True, None),
         ("datacurve/deep-swe-1-1", True, None),
+        ("scale-ai/swe-atlas-qna", True, None),
         ("automationbench", True, None),
         ("reviewbench", True, None),
         ("fresh-bench", True, None),
@@ -962,6 +966,28 @@ def test_pinning_a_hub_digest_the_registry_lacks_answers_its_own_code():
     assert (response.status_code, response.json()["code"]) == (422, "version_not_found")
 
 
+def test_pinning_refuses_a_hub_name_the_list_does_not_show():
+    """A Hub version can exist for a name the list leaves out (no latest tag, or not a listed
+    package), so the pin route refuses it rather than failing to find the listed entry."""
+
+    def registry(request: httpx.Request) -> httpx.Response:
+        url = str(request.url.copy_with(query=None))
+        if url == f"{PACKAGE_REGISTRY_URL}/dataset_version":
+            return httpx.Response(200, json=[{"id": "dv-unlisted"}])
+        if request.url.params.get("dataset_version_id") == "eq.dv-unlisted":
+            task = {"package": {"name": "task-1", "org": {"name": "acme"}}}
+            return httpx.Response(200, json=[{"task_version": task}])
+        return _registries(request)
+
+    with TestClient(_app(registry=registry)) as client:
+        response = client.put(
+            "/api/datasets/acme/unlisted/pinned-version", json={"version": "sha256:abc"}
+        )
+
+    assert response.status_code == 422
+    assert response.json()["code"] == "registry_not_pinnable"
+
+
 def test_refresh_makes_the_next_list_read_the_registries_again():
     reads: list[str] = []
 
@@ -1092,9 +1118,9 @@ def test_an_in_house_repo_failure_leaves_the_other_datasets_listed():
     assert [item["name"] for item in listed.json()] == [
         "terminal-bench",
         "bixbench",
-        "scale-ai/swe-atlas-qna",
         "terminal-bench/terminal-bench-2-1",
         "datacurve/deep-swe-1-1",
+        "scale-ai/swe-atlas-qna",
     ]
 
 
@@ -1118,9 +1144,9 @@ def test_an_empty_dataset_repo_setting_lists_the_public_datasets(monkeypatch):
     assert [(item["name"], item["source"]) for item in everything.json()] == [
         ("terminal-bench", "registry"),
         ("bixbench", "registry"),
-        ("scale-ai/swe-atlas-qna", "registry"),
         ("terminal-bench/terminal-bench-2-1", "hub"),
         ("datacurve/deep-swe-1-1", "hub"),
+        ("scale-ai/swe-atlas-qna", "hub"),
     ]
     assert listed.status_code == 200
     assert [item["name"] for item in listed.json()] == ["terminal-bench", "bixbench"]
@@ -1141,7 +1167,6 @@ def test_a_package_registry_failure_leaves_the_registry_json_datasets_listed():
     assert [(item["name"], item["source"]) for item in listed.json()] == [
         ("terminal-bench", "registry"),
         ("bixbench", "registry"),
-        ("scale-ai/swe-atlas-qna", "registry"),
         ("automationbench", "inhouse"),
         ("reviewbench", "inhouse"),
         ("fresh-bench", "inhouse"),
@@ -1322,10 +1347,10 @@ def test_a_package_task_reads_its_declarations_from_the_registry_row():
 
 def test_a_dataset_name_with_a_slash_is_still_addressable():
     with TestClient(_app()) as client:
-        response = client.get("/api/datasets/scale-ai/swe-atlas-qna/1.0/tasks")
+        response = client.get("/api/datasets/scale-ai/swe-atlas-qna/sha256:0e26bc03/tasks")
 
     assert response.status_code == 200
-    assert [task["name"] for task in response.json()] == ["qna-1"]
+    assert [task["name"] for task in response.json()] == ["scale-ai/task-6905333b"]
 
 
 def test_a_package_dataset_lists_its_tasks_by_org_name():
@@ -1459,3 +1484,235 @@ def test_bests_come_in_one_request_and_hide_unpublished_versions_from_a_user(mon
     assert ("terminal-bench", "2.0") not in {
         (item["name"], item["version"]) for item in listed.json()
     }
+
+
+def _harbor_environment(monkeypatch, environment: str) -> None:
+    configured = get_settings().model_copy(update={"harbor_environment": environment})
+    monkeypatch.setattr(catalog_api, "get_settings", lambda: configured)
+
+
+TERMINAL_BENCH_REPO, TERMINAL_BENCH_COMMIT = "laude-institute/terminal-bench-2", "69671fb"
+WITH_IMAGE = '[environment]\ndocker_image = "ghcr.io/example/fix-git:1"\n'
+WITHOUT_IMAGE = "[environment]\ncpus = 1\n"
+
+
+def test_without_a_task_image_builder_a_dataset_counts_the_tasks_it_cannot_run(monkeypatch):
+    """The kubernetes environment runs only a declared image, so a task without one fails. Every
+    task is read: a dataset where only some declare one stays listed with how many cannot run, one
+    where none do cannot run, and a task not stored yet is not counted."""
+    _harbor_environment(monkeypatch, "kubernetes")
+    app = _app()
+    with TestClient(app) as client:
+        _stored(
+            app,
+            client,
+            (TERMINAL_BENCH_REPO, TERMINAL_BENCH_COMMIT, "fix-git", WITHOUT_IMAGE),
+            (TERMINAL_BENCH_REPO, TERMINAL_BENCH_COMMIT, "regex-log", WITH_IMAGE),
+            (TERMINAL_BENCH_REPO, TERMINAL_BENCH_COMMIT, "bix-1-q1", WITHOUT_IMAGE),
+            AUTOMATION_ROW,
+        )
+        _publish(client, "terminal-bench", "2.0")
+        _publish(client, "bixbench", "1.5")
+        everything = client.get("/api/datasets", params=ALL).json()
+        monkeypatch.setattr(deps, "DEMO_USER", DEMO_USER)
+        listed = client.get("/api/datasets").json()
+
+    reasons = {
+        item["name"]: (
+            item["runnable"],
+            item["unrunnable_code"],
+            item["unrunnable_reason"],
+            item["unrunnable_task_count"],
+        )
+        for item in everything
+    }
+    assert reasons["terminal-bench"] == (True, None, None, 1)
+    assert reasons["bixbench"] == (False, "image_missing", IMAGE_MISSING_UNRUNNABLE, 0)
+    # One of its two tasks is stored, without an image; the other is not known yet.
+    assert reasons["automationbench"] == (True, None, None, 1)
+    assert reasons["reviewbench"] == (True, None, None, 0)
+    # A user sees what can run, in part or whole.
+    assert [(item["name"], item["unrunnable_task_count"]) for item in listed] == [
+        ("terminal-bench", 1)
+    ]
+
+
+def test_on_gke_a_dataset_without_an_image_declaration_stays_runnable(monkeypatch):
+    """GKE builds the image from the task's Dockerfile, so the declaration is not needed."""
+    _harbor_environment(monkeypatch, "gke")
+    app = _app()
+    with TestClient(app) as client:
+        _stored(app, client, (TERMINAL_BENCH_REPO, TERMINAL_BENCH_COMMIT, "fix-git", WITHOUT_IMAGE))
+        everything = client.get("/api/datasets", params=ALL).json()
+
+    [terminal_bench] = [item for item in everything if item["name"] == "terminal-bench"]
+    assert (
+        terminal_bench["runnable"],
+        terminal_bench["unrunnable_code"],
+        terminal_bench["unrunnable_task_count"],
+    ) == (True, None, 0)
+
+
+def test_on_kubernetes_a_hub_digest_is_read_once_for_its_image_declaration(monkeypatch):
+    """A digest names fixed content, so later lists do not ask the package registry again."""
+    _harbor_environment(monkeypatch, "kubernetes")
+    asked: list[str] = []
+
+    def registries(request: httpx.Request) -> httpx.Response:
+        if "environment_config" in request.url.params.get("select", ""):
+            asked.append(request.url.params["dataset_version_id"])
+            environment = (
+                {"cpus": 1}
+                if request.url.params["dataset_version_id"] == "eq.dv-2"
+                else {"docker_image": "ghcr.io/example/fix-git:1"}
+            )
+            version = {
+                "metadata": {},
+                "agent_config": {},
+                "verifier_config": {},
+                "environment_config": environment,
+                "package": {"name": "first", "org": {"name": "org"}},
+            }
+            return httpx.Response(200, json=[{"task_version": version}])
+        if str(request.url).startswith(f"{PACKAGE_REGISTRY_URL}/dataset_version?"):
+            ids = {"eq.7d7bdc1c": "dv-1", "eq.5affcd53": "dv-2", "eq.0e26bc03": "dv-3"}
+            return httpx.Response(200, json=[{"id": ids[request.url.params["content_hash"]]}])
+        return _registries(request)
+
+    with TestClient(_app(registry=registries)) as client:
+        first = client.get("/api/datasets", params=ALL).json()
+        second = client.get("/api/datasets", params=ALL).json()
+
+    hub = {item["name"]: item["unrunnable_code"] for item in first if item["source"] == "hub"}
+    assert hub == {
+        "terminal-bench/terminal-bench-2-1": None,
+        "datacurve/deep-swe-1-1": "image_missing",
+        "scale-ai/swe-atlas-qna": None,
+    }
+    assert first == second
+    assert sorted(asked) == ["eq.dv-1", "eq.dv-2", "eq.dv-3"]
+
+
+HUGGING_FACE_URL = "https://huggingface.co/datasets/harborframework/harbor-datasets"
+# registry.json entries next to `REGISTRY`: ds-1000 declares an image that cannot be pulled, the
+# Hugging Face one declares none, and lawbench is on GitHub but not stored yet.
+UNREADABLE_REGISTRY = [
+    *REGISTRY,
+    {"name": "ds-1000", "version": "head", "tasks": [_task("ds-0")]},
+    {
+        "name": "spider2-dbt",
+        "version": "1.0",
+        "tasks": [{**_task("dbt-1"), "git_url": HUGGING_FACE_URL}],
+    },
+    {"name": "lawbench", "version": "1.0", "tasks": [_task("law-1")]},
+]
+
+
+def _unreadable_registries(request: httpx.Request) -> httpx.Response:
+    if str(request.url).startswith(PACKAGE_REGISTRY_URL):
+        return _registries(request)
+    return httpx.Response(200, json=UNREADABLE_REGISTRY)
+
+
+BUILDERS = {
+    "kubernetes": {"harbor_environment": "kubernetes"},
+    "kubernetes-buildkit": {
+        "harbor_environment": "kubernetes",
+        "harbor_task_buildkit_address": "tcp://buildkitd:1234",
+        "harbor_task_build_registry": "registry:5000",
+    },
+    "gke": {"harbor_environment": "gke"},
+}
+
+
+@pytest.mark.parametrize("builder", BUILDERS.keys())
+def test_known_unpullable_datasets_cannot_run_and_hugging_face_ones_run_with_a_builder(
+    monkeypatch, builder
+):
+    """ds-1000 cannot run although it declares an image, whether or not the deployment builds task
+    images. A Hugging Face task is judged by its stored declaration like a GitHub one: without an
+    image it runs only where images are built. A GitHub task not stored yet is still not counted,
+    and a dataset whose tasks declare an image stays runnable."""
+    configured = get_settings().model_copy(update=BUILDERS[builder])
+    monkeypatch.setattr(catalog_api, "get_settings", lambda: configured)
+    app = _app(registry=_unreadable_registries)
+    with TestClient(app) as client:
+        _stored(
+            app,
+            client,
+            (TERMINAL_BENCH_REPO, TERMINAL_BENCH_COMMIT, "fix-git", WITH_IMAGE),
+            (TERMINAL_BENCH_REPO, TERMINAL_BENCH_COMMIT, "regex-log", WITH_IMAGE),
+            (TERMINAL_BENCH_REPO, TERMINAL_BENCH_COMMIT, "ds-0", WITH_IMAGE),
+            # The sync keys a Hugging Face task by its git URL (`task_key`).
+            (HUGGING_FACE_URL, TERMINAL_BENCH_COMMIT, "dbt-1", WITHOUT_IMAGE),
+        )
+        for name, version in (
+            ("terminal-bench", "2.0"),
+            ("ds-1000", "head"),
+            ("spider2-dbt", "1.0"),
+            ("lawbench", "1.0"),
+        ):
+            _publish(client, name, version)
+        everything = client.get("/api/datasets", params=ALL).json()
+        monkeypatch.setattr(deps, "DEMO_USER", DEMO_USER)
+        listed = client.get("/api/datasets").json()
+
+    reasons = {
+        item["name"]: (item["unrunnable_code"], item["unrunnable_task_count"])
+        for item in everything
+    }
+    builds = builder != "kubernetes"
+    assert reasons["ds-1000"] == ("image_missing", 0)
+    assert reasons["spider2-dbt"] == (None if builds else "image_missing", 0)
+    assert reasons["lawbench"] == (None, 0)
+    assert reasons["terminal-bench"] == (None, 0)
+    users = {item["name"] for item in listed}
+    assert {"lawbench", "terminal-bench"} <= users
+    assert "ds-1000" not in users
+    assert ("spider2-dbt" in users) == builds
+
+
+# registry.json entries next to `REGISTRY` whose tasks start from Compose without an image
+# (`COMPOSE_WITHOUT_IMAGE`): every kumo 1.0 task does, and seta-env 1.0 task "890" does while "1"
+# does not.
+COMPOSE_REGISTRY = [
+    *REGISTRY,
+    {"name": "kumo", "version": "1.0", "tasks": [_task("kumo-0"), _task("kumo-1")]},
+    {"name": "seta-env", "version": "1.0", "tasks": [_task("890"), _task("1")]},
+]
+
+
+def _compose_registries(request: httpx.Request) -> httpx.Response:
+    if str(request.url).startswith(PACKAGE_REGISTRY_URL):
+        return _registries(request)
+    return httpx.Response(200, json=COMPOSE_REGISTRY)
+
+
+@pytest.mark.parametrize("deployment", BUILDERS.keys())
+def test_known_compose_tasks_cannot_run_where_the_kubernetes_environment_runs_them(
+    monkeypatch, deployment
+):
+    """The kubernetes environment refuses a task that starts from Compose without an image, builder
+    or not, so such a dataset cannot run there and one with some such tasks counts them. gke runs
+    them, so there nothing changes. Nothing is read: the Compose tasks are not stored."""
+    configured = get_settings().model_copy(update=BUILDERS[deployment])
+    monkeypatch.setattr(catalog_api, "get_settings", lambda: configured)
+    app = _app(registry=_compose_registries)
+    with TestClient(app) as client:
+        _stored(app, client, (TERMINAL_BENCH_REPO, TERMINAL_BENCH_COMMIT, "1", WITH_IMAGE))
+        for name, version in (("kumo", "1.0"), ("seta-env", "1.0")):
+            _publish(client, name, version)
+        everything = client.get("/api/datasets", params=ALL).json()
+        monkeypatch.setattr(deps, "DEMO_USER", DEMO_USER)
+        listed = client.get("/api/datasets").json()
+
+    reasons = {
+        item["name"]: (item["unrunnable_code"], item["unrunnable_task_count"])
+        for item in everything
+    }
+    runs_compose = deployment == "gke"
+    assert reasons["kumo"] == (None if runs_compose else "image_missing", 0)
+    assert reasons["seta-env"] == (None, 0 if runs_compose else 1)
+    users = {item["name"] for item in listed}
+    assert "seta-env" in users
+    assert ("kumo" in users) == runs_compose

@@ -74,7 +74,7 @@ const menuItems = () => screen.getAllByRole('menuitem').map((item) => item.textC
 
 /** What /healthz reports by default: the bug report form with the version. */
 const FORM_URL =
-  'https://github.com/a2sys-ai/agent-studio/issues/new?template=bug_report.yml&version=0.1.0'
+  'https://github.com/a2sys-ai/agent-studio/issues/new?template=bug_report.yml&version=0.1.1'
 
 describe('UserMenu', () => {
   it('이니셜과 title 을 보이고 열면 이름, 이메일, Settings 와 Sign out 항목이 있다', async () => {
@@ -201,7 +201,7 @@ describe('UserMenu', () => {
   })
 
   it('puts Report an issue under User guide and opens the address /healthz names as it is', async () => {
-    stubMe({ ...SIGNED_IN_ME, role: 'admin' }, { version: '0.1.0', issue_report_url: FORM_URL })
+    stubMe({ ...SIGNED_IN_ME, role: 'admin' }, { version: '0.1.1', issue_report_url: FORM_URL })
     renderMenu()
     const report = await screen.findByRole('menuitem', { name: tr('common.userMenu.reportIssue') })
     expect(menuItems()).toEqual([
@@ -221,7 +221,7 @@ describe('UserMenu', () => {
 
   it('names both entries in English when the screen is in English', async () => {
     await i18n.changeLanguage('en')
-    stubMe(SIGNED_IN_ME, { version: '0.1.0', issue_report_url: FORM_URL })
+    stubMe(SIGNED_IN_ME, { version: '0.1.1', issue_report_url: FORM_URL })
     renderMenu()
     await screen.findByRole('menuitem', { name: 'Report an issue' })
     expect(menuItems()).toEqual(['Settings', 'User guide', 'Report an issue', 'Sign out'])
@@ -229,7 +229,7 @@ describe('UserMenu', () => {
 
   it('opens another address when the install names its own', async () => {
     stubMe(SIGNED_IN_ME, {
-      version: '0.1.0',
+      version: '0.1.1',
       issue_report_url: 'https://support.example.com/new?team=studio',
     })
     renderMenu()
@@ -239,7 +239,7 @@ describe('UserMenu', () => {
   })
 
   it('has no Report an issue when the address is empty', async () => {
-    stubMe(SIGNED_IN_ME, { version: '0.1.0', issue_report_url: '' })
+    stubMe(SIGNED_IN_ME, { version: '0.1.1', issue_report_url: '' })
     renderMenu()
     await screen.findByRole('menuitem', { name: tr('common.userMenu.userGuide') })
     const asked = () =>
@@ -266,7 +266,7 @@ describe('UserMenu', () => {
       ).map((el) => (el.getAttribute('role') === 'separator' ? '---' : el.textContent?.trim()))
 
     it('adds Dark mode and Language between the two entries and Sign out', async () => {
-      stubMe({ ...SIGNED_IN_ME, role: 'admin' }, { version: '0.1.0', issue_report_url: FORM_URL })
+      stubMe({ ...SIGNED_IN_ME, role: 'admin' }, { version: '0.1.1', issue_report_url: FORM_URL })
       renderMenu(vi.fn(), '/', true)
       await screen.findByRole('menuitem', { name: tr('common.userMenu.reportIssue') })
       expect(rows()).toEqual([

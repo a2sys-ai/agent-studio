@@ -128,6 +128,7 @@
     "stoppedNote": "Stopped by the user. {{done}} of {{total}} problems finished, and the remaining {{left}} did not run.",
     "failedTitle": "The run failed.",
     "failedNote": "{{done}} of {{total}} problems were graded, and the remaining {{left}} did not run. The reason is in the Raw log below.",
+    "failedCounts": "{{done}} of {{total}} problems were graded, and the remaining {{left}} did not run.",
     "heatLabel": "Status by problem",
     "rewardLabel": "Reward by problem, highest first",
     "rewardHigh": "High-reward tasks",
@@ -161,7 +162,14 @@
     "logStale": "Could not read the log again, so the last lines read are shown: {{message}}",
     "logExitReason": "Why the runner container ended: {{reason}}",
     "logNoFile": "The runner left no log file (job.log). The runner output below shows the runner progress.",
-    "runnerOutput": "Runner output. These lines are what the runner printed itself until just before it uploaded its results; they include the runner's startup steps and per-step times (runner_timing) that the log file (job.log) does not have."
+    "runnerOutput": "Runner output. These lines are what the runner printed itself until just before it uploaded its results; they include the runner's startup steps and per-step times (runner_timing) that the log file (job.log) does not have.",
+    "evicted": "The run stopped because the run environment ran short of resources. Run it again in a moment, or contact your administrator.",
+    "evictedStep": "For administrators: give the run environment (Docker or the cluster node) more free memory and disk, then run it again.",
+    "evictedDisk": "The run stopped because the run environment ran out of disk space. Free up disk space and run it again, or contact your administrator.",
+    "evictedDiskStep": "For administrators: free up Docker disk space or raise Docker's disk limit, then run it again.",
+    "evictedDiskLimit": "The run stopped because it went over the disk space a run may use. Run it again with fewer problems, or contact your administrator.",
+    "evictedDiskLimitStep": "For administrators: this limit is fixed per run, so more Docker disk does not lift it. Split the problems across several runs.",
+    "evictedDetails": "Details"
   },
   "problemPage": {
     "tabsLabel": "View problem",
@@ -176,6 +184,7 @@
     "soFar": "so far",
     "stopped": "Stopped",
     "liveNote": "Running now. Turn {{turns}} in progress, {{elapsed}} elapsed. Trace refreshes every 10 seconds.",
+    "preparingNote": "Preparing the environment. A problem's first Run can take several minutes.",
     "endingLive": "Turn {{turns}} in progress.",
     "endingResolved": "Finished with {{passed}}/{{total}} tests passed.",
     "endingScored": "Graded as {{label}}.",

@@ -1,7 +1,7 @@
 # 소개
 
 Agent Studio는 벤치마크로 AI Agent를 평가하고 개선하는 self-hosted 도구입니다. 하나의 변경을 신뢰하기까지 수백 회의 trial과 수천 개의 step 기록이 필요할 수 있으며, Agent Studio는 대규모 검증 작업을 감당하도록, 나아가 점진적으로 Agent가 해당 작업을 스스로 수행하도록 설계되었습니다.
-Agent Studio는 Agent의 Trace에서 출발해 Agent가 구동되는 인프라에 이르는 더 큰 개선 루프의 기반이며, 더 많은 task를 더 빠르고 더 낮은 비용으로 완수하는 Agent를 지향합니다. 현재 오픈소스 버전 v0.1.0은 루프의 첫 단계를 다룹니다.
+Agent Studio는 Agent의 Trace에서 출발해 Agent가 구동되는 인프라에 이르는 더 큰 개선 루프의 기반이며, 더 많은 task를 더 빠르고 더 낮은 비용으로 완수하는 Agent를 지향합니다. 현재 오픈소스 버전 v0.1.1은 루프의 첫 단계를 다룹니다.
  
 - 벤치마크로 Agent를 실행하고 결과를 비교하는 환경
 - Trace 데이터로 Agent의 각 동작을 분석해 개선할 지점 파악
@@ -19,7 +19,7 @@ Studio에서 commit 선택과 실행
 ## 왜 Agent Studio인가?
 
 Agent 개선은 반복적인 과정이며, Agent Studio는 실험을 손쉽게 구성하고 실험 결과를 신뢰할 수 있도록 설계되었습니다. 하나의 Experiment에서 Agent, commit, 모델, taskset의 조합을 테스트 매트릭스로 구성할 수 있고, 임의의 trial을 지정한 step까지 재현한 다음 분기 실행할 수 있으며, 모든 모델 호출과 tool 호출은 Trace로 기록됩니다.
-현재 v0.1.0 버전에서 사용자는:
+현재 v0.1.1 버전에서 사용자는:
  
 - GitHub repository의 commit을 선택하여 Agent를 실행합니다. 결과는 commit, 모델 정보와 함께 기록됩니다.
 - 동일한 taskset으로 실행한 두 결과를 Run 세부 내용까지 비교하고, 실제로 차이가 있는지 반복 실행의 편차일 뿐인지 판단합니다(Better, Worse, Uncertain).

@@ -35,6 +35,7 @@ logger = logging.getLogger(__name__)
 
 # `datacurve/deep-swe` on the Hub is a different benchmark with a similar name; do not swap them.
 # One failed entry lookup fails the whole list. Failures are not cached, so the next lookup retries.
+# registry.json names with '/' are listed from the Hub too (`list_package_datasets`).
 PACKAGE_DATASETS = ("terminal-bench/terminal-bench-2-1", "datacurve/deep-swe-1-1")
 
 # Custom dataset repository (the `repo_datasets_repo` setting) in upstream `registry.json` format,
@@ -45,6 +46,9 @@ REPO_REGISTRY_FILE = "registry.json"
 # they share the process's single GitHub client and token with other GitHub requests.
 REPO_TASK_READS = 20
 GITHUB_PREFIX = "https://github.com/"
+# Where some registry.json tasks live (spider2-dbt, bird-bench, code-contests). Public dataset
+# repositories, read with git like GitHub ones (`TaskTomlSync`).
+HUGGING_FACE_PREFIX = "https://huggingface.co/"
 GIT_SUFFIX = ".git"
 
 
@@ -54,7 +58,8 @@ def repo_datasets_git_url(repo: str) -> str:
 
 
 def github_repo(git_url: str) -> str:
-    """A task's git URL as the `owner/name` the GitHub API takes."""
+    """A task's git URL as the `owner/name` the GitHub API takes. A URL not on GitHub comes back
+    as is."""
     return git_url.removeprefix(GITHUB_PREFIX).removesuffix(GIT_SUFFIX)
 
 
@@ -155,6 +160,8 @@ class HarborRegistryClient:
         self._repo_at: dict[str, list[Dataset]] = {}
         # task.toml read per (repository, commit, task path). Never stale, for the same reason.
         self._task_tomls: dict[tuple[str, str, str], dict] = {}
+        # Task declarations per (package, digest). A digest names fixed content, so never stale.
+        self._package_tomls: dict[tuple[str, str], dict[str, dict]] = {}
         # Concurrent task.toml reads, counted here because it shares this object's GitHub client.
         self._repo_reads = asyncio.Semaphore(REPO_TASK_READS)
 
@@ -180,9 +187,29 @@ class HarborRegistryClient:
         return self._datasets
 
     async def list_package_datasets(self) -> list[PackageDataset]:
-        """The latest version of each `PACKAGE_DATASETS` entry. Cached after the first call."""
+        """The latest version of each `PACKAGE_DATASETS` entry and of each registry.json name with
+        '/'. Cached after the first call.
+
+        harbor 0.25.0 resolves a name with '/' as a Hub package (`DatasetConfig.is_package`), so a
+        registry.json entry with such a name runs as the Hub's version of that name, never as its
+        own registry.json version and bare task names. A registry.json name the Hub has no latest
+        version of is left out without failing the list; any other failure fails it, so nothing is
+        cached.
+        """
         if self._packages is None:
-            self._packages = [await self._package_dataset(name) for name in PACKAGE_DATASETS]
+            try:
+                listed = [await self._package_dataset(name) for name in PACKAGE_DATASETS]
+            except PackageVersionNotFound as exc:
+                # A configured package without a latest version is the registry's fault, not a
+                # request to fix.
+                raise HarborRegistryError(str(exc)) from exc
+            named = {entry.name for entry in await self.list_datasets() if "/" in entry.name}
+            for name in sorted(named - set(PACKAGE_DATASETS)):
+                try:
+                    listed.append(await self._package_dataset(name))
+                except PackageVersionNotFound as exc:
+                    logger.warning("%s left out of the package list: %s", name, exc)
+            self._packages = listed
         return self._packages
 
     async def list_repo_datasets(self) -> list[Dataset]:
@@ -361,6 +388,8 @@ class HarborRegistryClient:
                 "package.org.name": f"eq.{org}",
             },
         )
+        if tags == []:
+            raise PackageVersionNotFound(f"no latest version of {name}")
         try:
             [tag] = tags  # type: ignore[misc]
             version = tag["dataset_version"]
@@ -432,7 +461,16 @@ class HarborRegistryClient:
     async def package_task_tomls(self, name: str, ref: str) -> dict[str, dict]:
         """Each task's declaration in a package version, shaped like task.toml, keyed by `org/name`.
         The task version row's `metadata` and three `*_config` fields hold those task.toml tables.
+        A digest (`sha256:...`) is read once per process; a tag can move, so it is read each time.
         """
+        if (name, ref) in self._package_tomls:
+            return self._package_tomls[(name, ref)]
+        tomls = await self._read_package_task_tomls(name, ref)
+        if ref.startswith("sha256:"):
+            self._package_tomls[(name, ref)] = tomls
+        return tomls
+
+    async def _read_package_task_tomls(self, name: str, ref: str) -> dict[str, dict]:
         version_id = await self._package_version_id(name, ref)
         rows = await self._get_package(
             "dataset_version_task",

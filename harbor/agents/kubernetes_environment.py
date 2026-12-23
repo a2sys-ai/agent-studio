@@ -6,8 +6,10 @@ Extends harbor's `GKEEnvironment` and replaces only the places it calls gcloud:
 - The project lookup (`_get_default_project`) returns an empty project instead of asking gcloud.
 - The API client comes from the runner pod's ServiceAccount (`load_incluster_config`), not from a
   kubeconfig written by `gcloud container clusters get-credentials`.
-- Task images are never looked up in or built with Artifact Registry and Cloud Build. A task must
-  declare `docker_image`, and `force_build` is refused.
+- Task images are never looked up in or built with Artifact Registry and Cloud Build. A task runs
+  the `docker_image` it declares. A task without one is built from its `environment/Dockerfile` by
+  BuildKit at `BUILDKIT_ADDRESS_ENV` and kept in the registry at `BUILD_REGISTRY_ENV`, when both are
+  set (the Compose install sets them); otherwise it is refused. `force_build` is refused.
 
 The runner's patches replace methods on `GKEEnvironment` itself, so overrides here call `super()`
 to keep them.
@@ -15,7 +17,11 @@ to keep them.
 
 from __future__ import annotations
 
+import asyncio
 import os
+import time
+import urllib.error
+import urllib.request
 
 from harbor.environments.gke import GKEEnvironment, KubernetesClientManager
 from kubernetes import config as k8s_config
@@ -27,6 +33,17 @@ from agents.task_pod_owner import POD_NAME_ENV, POD_NAMESPACE_ENV, POD_UID_ENV
 # task pod reaches it without internet access unless a NetworkPolicy blocks egress.
 SERVICE_HOST_ENV = "KUBERNETES_SERVICE_HOST"
 SERVICE_PORT_ENV = "KUBERNETES_SERVICE_PORT"
+
+# Where tasks without a declared image are built (`tcp://host:port` of buildkitd) and the registry
+# (`host:port`, plain HTTP) the image is pushed to and the cluster pulls from.
+BUILDKIT_ADDRESS_ENV = "HARBOR_TASK_BUILDKIT_ADDRESS"
+BUILD_REGISTRY_ENV = "HARBOR_TASK_BUILD_REGISTRY"
+# One repository for every built image. The tag is harbor's `environment_id`, a hash of
+# `environment/`, so tasks with the same environment share one image and a changed one gets a new
+# tag.
+BUILT_REPOSITORY = "tasks"
+# Lines of buildctl's output kept in the error of a failed build.
+_BUILD_OUTPUT_TAIL = 30
 
 
 class _InClusterClientManager(KubernetesClientManager):
@@ -90,23 +107,77 @@ class KubernetesEnvironment(GKEEnvironment):
         """The task pod runs the declared image, so no Dockerfile is needed. `start` refuses a
         task without the declaration."""
 
+    def _builder(self) -> tuple[str, str] | None:
+        """buildkitd address and registry for tasks without a declared image, or None if unset."""
+        address = os.environ.get(BUILDKIT_ADDRESS_ENV, "").strip()
+        registry = os.environ.get(BUILD_REGISTRY_ENV, "").strip().rstrip("/")
+        return (address, registry) if address and registry else None
+
     def _get_image_url(self) -> str:
-        if not self.task_env_config.docker_image:
+        if self.task_env_config.docker_image:
+            return prebuilt_image.image_url(self)
+        builder = self._builder()
+        if builder is None:
             raise ValueError(_MISSING_IMAGE.format(task=self.environment_name))
-        return prebuilt_image.image_url(self)
+        return f"{builder[1]}/{BUILT_REPOSITORY}:{self.environment_id}"
 
     async def _image_exists(self) -> bool:
-        return True
+        """A declared image is the cluster's to pull. A built one is looked up in the registry."""
+        if self.task_env_config.docker_image:
+            return True
+        return await asyncio.to_thread(_manifest_exists, self._get_image_url())
 
     async def _build_and_push_image(self) -> None:
-        raise RuntimeError(_NO_BUILD.format(task=self.environment_name))
+        """Build `environment/` with BuildKit for the node's own platform and push it."""
+        builder = self._builder()
+        if builder is None:
+            raise RuntimeError(_NO_BUILD.format(task=self.environment_name))
+        image = self._get_image_url()
+        context = str(self.environment_dir)
+        argv = [
+            "buildctl",
+            "--addr",
+            builder[0],
+            "build",
+            "--frontend",
+            "dockerfile.v0",
+            "--local",
+            f"context={context}",
+            "--local",
+            f"dockerfile={context}",
+            "--output",
+            f"type=image,name={image},push=true,registry.insecure=true",
+        ]
+        self.logger.info(f"Building task image {image}")
+        started = time.monotonic()
+        process = await asyncio.create_subprocess_exec(
+            *argv, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT
+        )
+        try:
+            output, _ = await process.communicate()
+        finally:
+            # harbor bounds `start` by the task's build_timeout_sec and cancels it when that runs
+            # out; the build must not outlive the trial.
+            if process.returncode is None:
+                process.kill()
+                await process.wait()
+        if process.returncode != 0:
+            tail = "\n".join(output.decode(errors="replace").splitlines()[-_BUILD_OUTPUT_TAIL:])
+            raise RuntimeError(f"{_BUILD_FAILED.format(task=self.environment_name)}\n\n{tail}")
+        self.logger.info(f"Built task image {image} in {time.monotonic() - started:.0f}s")
 
     async def start(self, force_build: bool) -> None:
         """Refuse what this environment cannot run before any pod exists, then start as on GKE."""
         if force_build:
             raise RuntimeError(_NO_BUILD.format(task=self.environment_name))
         if not self.task_env_config.docker_image:
-            raise ValueError(_MISSING_IMAGE.format(task=self.environment_name))
+            # Only a task with a Dockerfile can be built, so only its error asks for builds.
+            if self._compose_mode:
+                raise ValueError(_COMPOSE_NOT_BUILT.format(task=self.environment_name))
+            if not self._environment_definition_path.exists():
+                raise ValueError(_NOTHING_TO_BUILD.format(task=self.environment_name))
+            if self._builder() is None:
+                raise ValueError(_MISSING_IMAGE.format(task=self.environment_name))
         self._check_runner_namespace()
         await super().start(force_build)
 
@@ -135,12 +206,38 @@ class KubernetesEnvironment(GKEEnvironment):
             )
 
 
+def _manifest_exists(image: str) -> bool:
+    """Whether the plain HTTP registry has `image` (`host:port/repository:tag`). Any answer other
+    than a manifest reads as missing, so the image is built again."""
+    host, _, path = image.partition("/")
+    repository, _, tag = path.rpartition(":")
+    request = urllib.request.Request(
+        f"http://{host}/v2/{repository}/manifests/{tag}", method="HEAD"
+    )
+    request.add_header("Accept", prebuilt_image._MANIFEST_ACCEPT)
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return 200 <= response.status < 300
+    except (urllib.error.URLError, OSError):
+        return False
+
+
 _MISSING_IMAGE = (
-    "Task {task!r} does not declare [environment] docker_image. The kubernetes environment runs "
-    "only prebuilt images, because building one needs Cloud Build and gcloud."
+    "Task {task!r} comes without a prebuilt environment, and this install is not set up to build "
+    "one. Choose another dataset, or ask an administrator to turn on task image builds."
 )
 _NO_BUILD = (
-    "force_build is not supported by the kubernetes environment (task {task!r}): building an "
-    "image needs Cloud Build and gcloud. Declare [environment] docker_image and turn force_build "
+    "force_build is not supported by the kubernetes environment (task {task!r}). Turn force_build "
     "off."
+)
+_NOTHING_TO_BUILD = (
+    "Task {task!r} comes with no environment to start, so it cannot run here. Choose another "
+    "dataset."
+)
+_COMPOSE_NOT_BUILT = (
+    "This install cannot build the environment of task {task!r}. Choose another dataset."
+)
+_BUILD_FAILED = (
+    "Could not prepare the environment of task {task!r}. Try the Run again; if it fails again, "
+    "choose another dataset."
 )

@@ -2,8 +2,8 @@ apiVersion: v2
 name: agent-studio
 description: Agent Studio server with a bundled PostgreSQL and its schema migrations.
 type: application
-version: 0.1.0
-appVersion: "0.1.0"
+version: 0.1.1
+appVersion: "0.1.1"
 kubeVersion: ">=1.25.0-0"
 home: https://github.com/a2sys-ai/agent-studio
 sources:

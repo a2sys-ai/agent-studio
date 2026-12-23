@@ -217,7 +217,7 @@ printf '%s\n' "$out"
 n=$(project_containers "$runs_project")
 [ "$n" -eq 0 ] && ok "docker ps -a shows no container of $runs_project, k3s included" ||
   fail "docker ps -a shows no container of $runs_project, k3s included" "$n left"
-for volume in runs k3s-data k3s-kubelet kubeconfig; do
+for volume in runs k3s-data k3s-kubelet kubeconfig task-images; do
   name=${runs_project}_$volume
   # One line with the volume's name and what it holds.
   if docker volume inspect "$name" >/dev/null 2>&1 &&

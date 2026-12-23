@@ -1,0 +1,6 @@
+# Mounted by k3s.yaml at /etc/rancher/k3s/registries.yaml. containerd pulls task images built in k3s
+# from the registry init-k3s.sh starts, which serves plain HTTP on HARBOR_TASK_BUILD_REGISTRY (task-builds-on.env).
+mirrors:
+  "192.0.2.10:5000":
+    endpoint:
+      - "http://192.0.2.10:5000"

@@ -126,7 +126,7 @@ podAnnotations: {}
 
 runs:
   # -- Runner image, with its tag, built from harbor/Dockerfile with --build-arg GCLOUD=false,
-  # such as registry.example.com/harbor-runner:0.1.0. Empty leaves Runs off: the server cannot
+  # such as registry.example.com/harbor-runner:0.1.1. Empty leaves Runs off: the server cannot
   # submit a Run, and the chart creates no ServiceAccount, Role or results volume.
   # Setting it makes the server start a runner Job for each Run in the release's namespace,
   # whose task pods run in the same namespace (see README.md).

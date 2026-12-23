@@ -626,7 +626,23 @@ function StageStats({ run }: { run: RunSummary }) {
   )
 }
 
-function EndNote({ run, rows, known }: { run: RunSummary; rows: Row[]; known: boolean }) {
+/**
+ * Text keys for a runner the kubelet evicted (`Evicted: <message>`, `job_pod_exit_reason`): what
+ * the user sees, and the operator step shown under Details. Null for any other ending. The kubelet
+ * names disk as ephemeral storage or an emptyDir volume. Its messages for a pod, container or
+ * emptyDir over its own limit say "limit" (`pkg/kubelet/eviction/helpers.go`); that limit is fixed
+ * per runner (`ephemeral_storage` in `bench.start`), so more node disk does not lift it.
+ */
+function evictionTextOf(reason: string | null): { note: string; step: string } | null {
+  if (reason !== 'Evicted' && !reason?.startsWith('Evicted:')) return null
+  if (!/ephemeral|emptydir/i.test(reason))
+    return { note: 'runs.repeatView.evicted', step: 'runs.repeatView.evictedStep' }
+  return /limit/i.test(reason)
+    ? { note: 'runs.repeatView.evictedDiskLimit', step: 'runs.repeatView.evictedDiskLimitStep' }
+    : { note: 'runs.repeatView.evictedDisk', step: 'runs.repeatView.evictedDiskStep' }
+}
+
+function EndNote({ run, rows, known }: { run: RunDetail; rows: Row[]; known: boolean }) {
   const { t } = useTranslation()
   const left = known ? rows.filter((row) => row.state === 'notrun').length : '–'
   const total = taskTotalOf(run)
@@ -638,11 +654,29 @@ function EndNote({ run, rows, known }: { run: RunSummary; rows: Row[]; known: bo
         </AlertDescription>
       </Alert>
     )
+  const eviction = evictionTextOf(run.runner_exit_reason)
   return (
     <Alert tone="crit">
       <AlertTitle>{t('runs.repeatView.failedTitle')}</AlertTitle>
       <AlertDescription>
-        {t('runs.repeatView.failedNote', { done: run.done, total, left })}
+        {/* The eviction text says why, so the pointer to the Raw log is left out. */}
+        {t(eviction ? 'runs.repeatView.failedCounts' : 'runs.repeatView.failedNote', {
+          done: run.done,
+          total,
+          left,
+        })}
+        {eviction && (
+          <>
+            <p>{t(eviction.note)}</p>
+            <details>
+              <summary className="cursor-pointer">{t('runs.repeatView.evictedDetails')}</summary>
+              <p className="mt-1">{t(eviction.step)}</p>
+              <pre className="mt-1 font-mono text-xs break-words whitespace-pre-wrap">
+                {run.runner_exit_reason}
+              </pre>
+            </details>
+          </>
+        )}
       </AlertDescription>
     </Alert>
   )

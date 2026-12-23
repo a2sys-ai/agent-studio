@@ -40,6 +40,8 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl git openssh-client tmux \
     busybox-static \
  && rm -rf /var/lib/apt/lists/*
+# The BuildKit client that builds tasks without a declared image (`agents/kubernetes_environment.py`).
+COPY --from=moby/buildkit:v0.35.2 /usr/bin/buildctl /usr/local/bin/buildctl
 
 FROM runner-base-gcloud-${GCLOUD}
 COPY --from=tmux-static /out/ /opt/static-tools/

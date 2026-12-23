@@ -255,6 +255,7 @@ function Problem({
                 status={status ?? UNKNOWN}
                 problem={problem}
                 live={live}
+                preparing={liveTrial?.phase === 'env'}
                 trial={trial}
                 model={model}
                 cause={causes.data?.[task] ?? causes.data?.[taskName(task)] ?? null}
@@ -629,6 +630,7 @@ function Overview({
   status,
   problem,
   live,
+  preparing,
   trial,
   model,
   cause,
@@ -640,6 +642,9 @@ function Overview({
   status: ProblemStatus
   problem: ReturnType<typeof useProblem>
   live: boolean
+  // The trial is still setting up its environment, which on a task's first Run may include
+  // building its image (`phase` `env` in the run's progress).
+  preparing: boolean
   trial: string | null
   model: ReturnType<typeof traceModel> | null
   cause: string | null
@@ -676,7 +681,9 @@ function Overview({
         <Alert tone="info">
           <AlertDescription className="inline-flex flex-wrap items-center gap-2 text-foreground">
             <StatusPill tone="primary">running</StatusPill>
-            {t('runs.problemPage.liveNote', { turns, elapsed: clock(model?.total ?? 0) })}
+            {preparing
+              ? t('runs.problemPage.preparingNote')
+              : t('runs.problemPage.liveNote', { turns, elapsed: clock(model?.total ?? 0) })}
           </AlertDescription>
         </Alert>
       )}

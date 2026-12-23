@@ -239,12 +239,19 @@ function AdminTable({
               </TableCell>
               <TableCell className="text-xs text-muted-foreground">
                 {!d.runnable && (
-                  <Tooltip label={d.unrunnable_reason ?? ''}>
+                  <Tooltip
+                    label={
+                      d.unrunnable_code
+                        ? t(UNRUNNABLE_TEXT[d.unrunnable_code])
+                        : (d.unrunnable_reason ?? '')
+                    }
+                  >
                     <Tag color="amber" tabIndex={0} className="mr-1.5 font-sans">
                       {t('datasets.list.notRunnable')}
                     </Tag>
                   </Tooltip>
                 )}
+                <PartlyRunnableTag dataset={d} />
                 {d.note}
               </TableCell>
             </TableRow>
@@ -253,6 +260,24 @@ function AdminTable({
       </TableBody>
     </Table>
   )
+}
+
+/** Tag for a dataset where only some problems can run in this environment, with how many cannot. */
+function PartlyRunnableTag({ dataset: d }: { dataset: Dataset }) {
+  const { t } = useTranslation()
+  if (!d.runnable || d.unrunnable_task_count === 0) return null
+  return (
+    <Tooltip label={t('datasets.list.partlyRunnableTip', { count: d.unrunnable_task_count })}>
+      <Tag color="amber" tabIndex={0} className="mr-1.5 font-sans">
+        {t('datasets.list.partlyRunnable')}
+      </Tag>
+    </Tooltip>
+  )
+}
+
+/** Language file key per reason an entry cannot run. */
+const UNRUNNABLE_TEXT: Record<NonNullable<Dataset['unrunnable_code']>, string> = {
+  image_missing: 'datasets.list.unrunnableImageMissing',
 }
 
 function Cards({
@@ -347,6 +372,11 @@ function DatasetCard({
         {experiments > 0 && (
           <p className="mt-1.5 text-xs text-muted-foreground">
             {t('datasets.list.usedInExperiments', { count: experiments })}
+          </p>
+        )}
+        {d.unrunnable_task_count > 0 && (
+          <p className="mt-1.5 text-xs">
+            <PartlyRunnableTag dataset={d} />
           </p>
         )}
         <p className="mt-1.5 line-clamp-2 leading-relaxed text-muted-foreground">

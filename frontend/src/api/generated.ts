@@ -1201,11 +1201,10 @@ export interface paths {
          * @description Published (name, version) pairs. Admins pass `all` to also get unpublished and unrunnable
          *     entries.
          *
-         *     registry.json entries with '/' in the name cannot run: harbor resolves them as packages that
-         *     filter tasks by `org/name`, which bare registry.json task names never match (harbor 0.25.0
-         *     `PackageTaskId.get_name`). Custom repository entries cannot either, since harbor refuses `repo`
-         *     with such a name (`DatasetConfig`). Package registry entries already use `org/name`.
-         *     The tasks lookup still answers for entries that cannot run.
+         *     Names with '/' come from the Hub only (`_listed_source`). On a deployment that cannot build
+         *     task images, an entry none of whose tasks declares an image cannot run, and one where only some
+         *     do is listed with how many cannot (`_without_image`). On any deployment, so do tasks that run
+         *     nowhere (`tasks_never_run`). The tasks lookup still answers for entries that cannot run.
          */
         get: operations["list_datasets_api_datasets_get"];
         put?: never;
@@ -2525,6 +2524,10 @@ export interface components {
             runnable: boolean;
             /** Unrunnable Reason */
             unrunnable_reason: string | null;
+            /** Unrunnable Code */
+            unrunnable_code: "image_missing" | null;
+            /** Unrunnable Task Count */
+            unrunnable_task_count: number;
             /** Latest Version */
             latest_version: string;
             /** Registry Description */
@@ -3546,6 +3549,8 @@ export interface components {
             timeout_multiplier: number | null;
             /** Verifier Model */
             verifier_model: string | null;
+            /** Runner Exit Reason */
+            runner_exit_reason: string | null;
             /** Mean Scored */
             readonly mean_scored: boolean;
             readonly scoring: components["schemas"]["ScoreConfig"];

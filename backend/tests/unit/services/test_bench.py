@@ -34,6 +34,8 @@ def settings(monkeypatch):
     monkeypatch.delenv("HARBOR_TASK_BUILD_SERVICE_ACCOUNT", raising=False)
     monkeypatch.delenv("HARBOR_TASK_BUILD_SOURCE_STAGING", raising=False)
     monkeypatch.delenv("HARBOR_TASK_BUILD_BASE_MIRROR", raising=False)
+    monkeypatch.delenv("HARBOR_TASK_BUILDKIT_ADDRESS", raising=False)
+    monkeypatch.delenv("HARBOR_TASK_BUILD_REGISTRY", raising=False)
     monkeypatch.delenv("HARBOR_GKE_REGISTRY_PROJECT", raising=False)
     monkeypatch.delenv("EXECUTION_CLUSTERS", raising=False)
     monkeypatch.delenv("HARBOR_ENVIRONMENT", raising=False)
@@ -1253,6 +1255,30 @@ def test_kubernetes_job_env_names_the_environment_and_carries_no_gke_or_cloud_bu
 
     assert env["HARBOR_ENVIRONMENT"] == "kubernetes"
     assert [name for name in GKE_AND_BUILD_ENV if name in env] == []
+
+
+def test_kubernetes_job_env_carries_the_local_builder_for_tasks_without_an_image(monkeypatch):
+    """harbor/agents/kubernetes_environment.py builds a task without `docker_image` only when both
+    are set; the Compose install sets them in task-builds-on.env."""
+    configured = Settings(
+        _env_file=None,
+        **KUBERNETES_SETTINGS,
+        harbor_task_buildkit_address="tcp://buildkitd:1234",
+        harbor_task_build_registry="192.0.2.10:5000",
+    )
+    monkeypatch.setattr(bench, "get_settings", lambda: configured)
+
+    env = build().env
+
+    assert env["HARBOR_TASK_BUILDKIT_ADDRESS"] == "tcp://buildkitd:1234"
+    assert env["HARBOR_TASK_BUILD_REGISTRY"] == "192.0.2.10:5000"
+
+
+def test_gke_job_env_carries_no_local_builder(settings):
+    env = build().env
+
+    assert "HARBOR_TASK_BUILDKIT_ADDRESS" not in env
+    assert "HARBOR_TASK_BUILD_REGISTRY" not in env
 
 
 def test_gke_job_config_and_env_are_unchanged_but_for_the_environment_name(monkeypatch, settings):
